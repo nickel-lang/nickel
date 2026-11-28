@@ -609,7 +609,7 @@ where
         MetadataExportFormat::Markdown => unimplemented!(),
         MetadataExportFormat::Json => serde_json::to_writer_pretty(writer, &item)
             .map_err(|err| ExportErrorKind::Other(err.to_string())),
-        MetadataExportFormat::Yaml => serde_yaml::to_writer(writer, &item)
+        MetadataExportFormat::Yaml => serde_saphyr::to_io_writer(&mut writer, &item)
             .map_err(|err| ExportErrorKind::Other(err.to_string())),
         MetadataExportFormat::Toml => toml::to_string_pretty(item)
             .map_err(|err| ExportErrorKind::Other(err.to_string()))
@@ -637,14 +637,14 @@ where
     match format {
         ExportFormat::Json => serde_json::to_writer_pretty(writer, &value)
             .map_err(|err| ExportErrorKind::Other(err.to_string())),
-        ExportFormat::Yaml => serde_yaml::to_writer(writer, &value)
+        ExportFormat::Yaml => serde_saphyr::to_io_writer(&mut writer, &value)
             .map_err(|err| ExportErrorKind::Other(err.to_string())),
         ExportFormat::YamlDocuments => {
             if let Some(arr) = value.as_array() {
                 for value in arr.iter() {
                     writeln!(writer, "---")
                         .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
-                    serde_yaml::to_writer(&mut writer, value)
+                    serde_saphyr::to_io_writer(&mut writer, value)
                         .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
                 }
                 Ok(())
@@ -979,7 +979,7 @@ mod tests {
         let from_json: NickelValue =
             serde_json::from_str(&serde_json::to_string(&evaluated).unwrap()).unwrap();
         let from_yaml: NickelValue =
-            serde_yaml::from_str(&serde_yaml::to_string(&evaluated).unwrap()).unwrap();
+            serde_saphyr::from_str(&serde_saphyr::to_string(&evaluated).unwrap()).unwrap();
         let from_toml: NickelValue = toml::from_str(&toml::to_string(&evaluated).unwrap()).unwrap();
 
         assert_nickel_eq(&mut vm_ctxt, from_json, evaluated.clone());
@@ -1103,5 +1103,49 @@ mod tests {
         assert_involutory("{val = \"Some string\"}");
         assert_involutory("{val = [\"a\", 3, []]}");
         assert_involutory("{a.foo.bar = \"2\", b = false, c = [{d = \"e\"}, {d = \"f\"}]}");
+    }
+
+    /// Test for the Norway problem. See #1222 and #2481.
+    const AMBIGUOUS_YAML_STRINGS: &[&str] = &["true", "false", "yes", "no", "on", "off", "1e309"];
+
+    #[track_caller]
+    fn assert_yaml_roundtrip(term: &str) {
+        let mut vm_ctxt = VmContext::new(CacheHub::new(), std::io::stderr(), NullReporter {});
+        let evaluated = eval_with_ctxt(&mut vm_ctxt, term);
+
+        let mut out = Vec::new();
+        to_writer(&mut out, ExportFormat::Yaml, &evaluated).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let from_yaml =
+            yaml::load_yaml_value(&mut vm_ctxt.pos_table, &out, None, yaml::Listify::Auto)
+                .unwrap_or_else(|err| panic!("couldn't read back exported YAML {out:?}: {err:?}"));
+
+        assert_nickel_eq(&mut vm_ctxt, from_yaml, evaluated);
+    }
+
+    #[test]
+    fn yaml_ambiguous_strings_roundtrip() {
+        for s in AMBIGUOUS_YAML_STRINGS {
+            let quoted = serde_json::to_string(s).unwrap();
+            assert_yaml_roundtrip(&format!("{{val = {quoted}}}"));
+            assert_yaml_roundtrip(&format!("{{{quoted} = \"val\"}}"));
+            assert_involutory(&format!("{{val = {quoted}}}"));
+        }
+    }
+
+    #[test]
+    fn yaml_ambiguous_strings_quoted() {
+        for s in AMBIGUOUS_YAML_STRINGS {
+            let quoted = serde_json::to_string(s).unwrap();
+            let value = eval(&format!("{{{quoted} = {quoted}}}"));
+            let mut out = Vec::new();
+            to_writer(&mut out, ExportFormat::Yaml, &value).unwrap();
+            let out = String::from_utf8(out).unwrap();
+
+            assert!(
+                out.starts_with(&format!("\"{s}\": \"{s}\"")),
+                "expected {s:?} to be quoted as key and value, got:\n{out}"
+            );
+        }
     }
 }

@@ -1,0 +1,28 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: out
+---
+booleans:
+- "true"
+- "False"
+- "yes"
+- "No"
+- "on"
+- "OFF"
+- "y"
+- "N"
+nulls:
+- "null"
+- "~"
+- ""
+numbers:
+- "1"
+- "-1.5"
+- "1e308"
+- "1e309"
+- ".inf"
+- ".NaN"
+- "0x1F"
+- "0o17"
+- "1_000"
+- "4:30"

@@ -118,7 +118,7 @@ pub fn report_with<E: IntoDiagnostics>(
 ) {
     let config = codespan_reporting::term::Config::default();
     let diagnostics = error.into_diagnostics(files);
-    let stderr = std::io::stderr();
+    let mut stderr = std::io::stderr();
 
     let result = match format {
         ErrorFormat::Text => diagnostics.iter().try_for_each(|d| {
@@ -128,8 +128,10 @@ pub fn report_with<E: IntoDiagnostics>(
         ErrorFormat::Json => serde_json::to_writer(stderr, &DiagnosticsWrapper::from(diagnostics))
             .map(|_| eprintln!())
             .map_err(|err| err.to_string()),
-        ErrorFormat::Yaml => serde_yaml::to_writer(stderr, &DiagnosticsWrapper::from(diagnostics))
-            .map_err(|err| err.to_string()),
+        ErrorFormat::Yaml => {
+            serde_saphyr::to_io_writer(&mut stderr, &DiagnosticsWrapper::from(diagnostics))
+                .map_err(|err| err.to_string())
+        }
         ErrorFormat::Toml => toml::to_string(&DiagnosticsWrapper::from(diagnostics))
             .map(|repr| eprint!("{repr}"))
             .map_err(|err| err.to_string()),

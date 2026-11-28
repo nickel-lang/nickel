@@ -143,7 +143,7 @@ impl Error {
                 })
             }
             ErrorFormat::Json => Ok(serde_json::to_writer(write, &diagnostics)?),
-            ErrorFormat::Yaml => Ok(serde_yaml::to_writer(write, &diagnostics)?),
+            ErrorFormat::Yaml => Ok(serde_saphyr::to_io_writer(write, &diagnostics)?),
             ErrorFormat::Toml => Ok(write.write_all(toml::to_string(&diagnostics)?.as_bytes())?),
         }
     }
