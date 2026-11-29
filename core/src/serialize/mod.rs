@@ -646,6 +646,8 @@ where
                         .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
                     serde_saphyr::to_io_writer(&mut writer, value)
                         .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
+                    writeln!(writer, "...")
+                        .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
                 }
                 Ok(())
             } else {
