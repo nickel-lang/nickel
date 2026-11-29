@@ -1,0 +1,18 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: out
+---
+%YAML 1.2
+---
+a_record:
+  even:
+    more:
+      nested: record
+...
+%YAML 1.2
+---
+1
+...
+%YAML 1.2
+---
+another_record: hi

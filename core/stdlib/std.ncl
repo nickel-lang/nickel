@@ -5411,7 +5411,7 @@
       # => "{\n  \"hello\": \"Hello\",\n  \"world\": \"World\"\n}"
 
       serialize 'YamlDocuments [{ hello = "Hello" }, { world = "World" }]
-      # => "---\nhello: Hello\n---\nworld: World\n"
+      # => "---\nhello: Hello\n...\n---\nworld: World\n...\n"
       ```
     "%
     = fun format x => %serialize% format (%force% x),
