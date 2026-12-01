@@ -55,7 +55,7 @@ saphyr-parser.workspace = true
 smallvec.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
-serde_yaml.workspace = true
+serde-saphyr.workspace = true
 toml_edit = { workspace = true, features = ["parse"] }
 toml = { workspace = true }
 sha1.workspace = true
@@ -92,6 +92,7 @@ strsim.workspace = true
 bumpalo.workspace = true
 
 [dev-dependencies]
+serde-saphyr = { workspace = true, features = ["deserialize"] }
 pretty_assertions.workspace = true
 assert_matches.workspace = true
 criterion.workspace = true
