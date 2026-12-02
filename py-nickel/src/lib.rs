@@ -44,7 +44,7 @@ pub fn run(expr: String, import_paths: Option<Vec<OsString>>) -> PyResult<String
         .expect("building from a single in-memory source cannot fail");
 
     let term = program
-        .eval_full()
+        .eval_full_for_export()
         .map_err(|error| error_to_exception(error, &mut program))?;
 
     serialize::validate(serialize::ExportFormat::Json, &term).map_err(|error| {
@@ -72,4 +72,20 @@ mod nickel {
 
     #[pymodule_export]
     use super::NickelException;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run;
+    use pyo3::Python;
+
+    #[test]
+    fn run_skips_not_exported_fields() {
+        Python::initialize();
+        let result = Python::attach(|py| {
+            run("{ blah | not_exported, foo = 1 }".to_owned(), None)
+                .map_err(|e| e.value(py).to_string())
+        });
+        assert_eq!(result.as_deref(), Ok("{\n  \"foo\": 1\n}"));
+    }
 }
