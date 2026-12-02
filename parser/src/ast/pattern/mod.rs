@@ -317,8 +317,7 @@ impl RecordPattern<'_> {
             for var in pat
                 .pattern
                 .alias
-                .into_iter()
-                .chain(pat.pattern.try_as_any())
+                .or(pat.pattern.try_as_any())
             {
                 insert(&mut vars, var)?;
             }
