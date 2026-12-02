@@ -471,22 +471,33 @@ fn merge_fields<'a, C: Cache, I: DoubleEndedIterator<Item = &'a LocIdent> + Clon
     let metadata1 = metadata1.into_inner();
     let metadata2 = metadata2.into_inner();
 
-    // Selecting either meta1's value, meta2's value, or the merge of the two values,
-    // depending on which is defined and respective priorities.
-    let (value, priority) = match (value1, value2) {
+    let TypeAnnotation {
+        typ: typ1,
+        contracts: contracts1,
+    } = metadata1.annotation;
+    let TypeAnnotation {
+        typ: typ2,
+        contracts: contracts2,
+    } = metadata2.annotation;
+
+    // Selecting either meta1's or meta2's value and type annotation, or the merge of the two values
+    // and no type annotation (since the given annotations are in general invalidated by the merge),
+    // depending on which values are defined and respective priorities.
+    let (value, priority, typ) = match (value1, value2) {
         (Some(t1), Some(t2)) if metadata1.priority == metadata2.priority => (
             Some(fields_merge_closurize(cache, merge_label, t1, t2, fields).unwrap()),
             metadata1.priority,
+            None,
         ),
         (Some(t1), _) if metadata1.priority > metadata2.priority => {
-            (Some(t1.revert_closurize(cache)), metadata1.priority)
+            (Some(t1.revert_closurize(cache)), metadata1.priority, typ1)
         }
-        (Some(t1), None) => (Some(t1.revert_closurize(cache)), metadata1.priority),
+        (Some(t1), None) => (Some(t1.revert_closurize(cache)), metadata1.priority, typ1),
         (_, Some(t2)) if metadata2.priority > metadata1.priority => {
-            (Some(t2.revert_closurize(cache)), metadata2.priority)
+            (Some(t2.revert_closurize(cache)), metadata2.priority, typ2)
         }
-        (None, Some(t2)) => (Some(t2.revert_closurize(cache)), metadata2.priority),
-        (None, None) => (None, Default::default()),
+        (None, Some(t2)) => (Some(t2.revert_closurize(cache)), metadata2.priority, typ2),
+        (None, None) => (None, Default::default(), None),
         _ => unreachable!(),
     };
 
@@ -503,7 +514,10 @@ fn merge_fields<'a, C: Cache, I: DoubleEndedIterator<Item = &'a LocIdent> + Clon
     Ok(Field {
         metadata: FieldMetadata {
             doc: merge_doc(metadata1.doc, metadata2.doc),
-            annotation: TypeAnnotation::combine_dedup(metadata1.annotation, metadata2.annotation),
+            annotation: TypeAnnotation {
+                typ,
+                contracts: TypeAnnotation::combine_contracts_dedup(contracts1, contracts2),
+            },
             // If one of the record requires this field, then it musn't be optional. The
             // resulting field is optional iff both are.
             opt: metadata1.opt && metadata2.opt,
