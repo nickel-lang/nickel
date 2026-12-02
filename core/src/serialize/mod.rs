@@ -49,6 +49,42 @@ impl fmt::Display for ExportFormat {
     }
 }
 
+/// The YAML version targeted when exporting to YAML.
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[cfg_attr(feature = "clap", derive(clap::ValueEnum))]
+pub enum YamlVersion {
+    #[default]
+    #[cfg_attr(feature = "clap", value(name = "compat"))]
+    Compat,
+    #[cfg_attr(feature = "clap", value(name = "1.2"))]
+    V1_2,
+}
+
+impl fmt::Display for YamlVersion {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Compat => write!(f, "compat"),
+            Self::V1_2 => write!(f, "1.2"),
+        }
+    }
+}
+
+/// Options controlling the output of [to_writer_with_options].
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+pub struct ExportOptions {
+    /// The YAML version to target. Only relevant for [ExportFormat::Yaml] and
+    /// [ExportFormat::YamlDocuments].
+    pub yaml_version: YamlVersion,
+}
+
+impl ExportOptions {
+    fn yaml_options(&self) -> serde_saphyr::SerializerOptions {
+        serde_saphyr::ser_options! {
+            yaml_12: self.yaml_version == YamlVersion::V1_2,
+        }
+    }
+}
+
 /// Available metadata export formats.
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
 #[cfg_attr(feature = "clap", derive(clap::ValueEnum))]
@@ -624,9 +660,21 @@ where
 }
 
 pub fn to_writer<W>(
+    writer: W,
+    format: ExportFormat,
+    value: &NickelValue,
+) -> Result<(), PointedExportErrorData>
+where
+    W: io::Write,
+{
+    to_writer_with_options(writer, format, value, ExportOptions::default())
+}
+
+pub fn to_writer_with_options<W>(
     mut writer: W,
     format: ExportFormat,
     value: &NickelValue,
+    options: ExportOptions,
 ) -> Result<(), PointedExportErrorData>
 where
     W: io::Write,
@@ -637,14 +685,22 @@ where
     match format {
         ExportFormat::Json => serde_json::to_writer_pretty(writer, &value)
             .map_err(|err| ExportErrorKind::Other(err.to_string())),
-        ExportFormat::Yaml => serde_saphyr::to_io_writer(&mut writer, &value)
-            .map_err(|err| ExportErrorKind::Other(err.to_string())),
+        ExportFormat::Yaml => {
+            let opts = options.yaml_options();
+            serde_saphyr::to_io_writer_with_options(&mut writer, &value, opts)
+                .map_err(|err| ExportErrorKind::Other(err.to_string()))
+        }
         ExportFormat::YamlDocuments => {
             if let Some(arr) = value.as_array() {
                 for value in arr.iter() {
-                    writeln!(writer, "---")
+                    if matches!(options.yaml_version, YamlVersion::Compat) {
+                        writeln!(writer, "---")
+                            .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
+                    }
+                    let opts = options.yaml_options();
+                    serde_saphyr::to_io_writer_with_options(&mut writer, value, opts)
                         .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
-                    serde_saphyr::to_io_writer(&mut writer, value)
+                    writeln!(writer, "...")
                         .map_err(|err| ExportErrorKind::Other(err.to_string()))?;
                 }
                 Ok(())
@@ -1110,11 +1166,17 @@ mod tests {
 
     #[track_caller]
     fn assert_yaml_roundtrip(term: &str) {
+        assert_yaml_roundtrip_with(term, ExportFormat::Yaml, YamlVersion::Compat);
+        assert_yaml_roundtrip_with(term, ExportFormat::Yaml, YamlVersion::V1_2);
+    }
+
+    fn assert_yaml_roundtrip_with(term: &str, format: ExportFormat, yaml_version: YamlVersion) {
         let mut vm_ctxt = VmContext::new(CacheHub::new(), std::io::stderr(), NullReporter {});
         let evaluated = eval_with_ctxt(&mut vm_ctxt, term);
 
         let mut out = Vec::new();
-        to_writer(&mut out, ExportFormat::Yaml, &evaluated).unwrap();
+        to_writer_with_options(&mut out, format, &evaluated, ExportOptions { yaml_version })
+            .unwrap();
         let out = String::from_utf8(out).unwrap();
         let from_yaml =
             yaml::load_yaml_value(&mut vm_ctxt.pos_table, &out, None, yaml::Listify::Auto)
@@ -1147,5 +1209,35 @@ mod tests {
                 "expected {s:?} to be quoted as key and value, got:\n{out}"
             );
         }
+    }
+
+    /// Exporting to YAML 1.2 only quotes strings which a YAML 1.2 reader would misread.
+    #[test]
+    fn yaml_1_2_quoting() {
+        let export = |term: &str| {
+            let mut out = Vec::new();
+            to_writer_with_options(
+                &mut out,
+                ExportFormat::Yaml,
+                &eval(term),
+                ExportOptions {
+                    yaml_version: YamlVersion::V1_2,
+                },
+            )
+            .unwrap();
+            String::from_utf8(out).unwrap()
+        };
+
+        assert_eq!(
+            export(r#"{a = "yes", b = "on", c = "4:30", d = "true", e = "null", f = "1"}"#),
+            "%YAML 1.2\n---\na: yes\nb: on\nc: 4:30\nd: \"true\"\ne: \"null\"\nf: \"1\"\n"
+        );
+    }
+
+    #[test]
+    fn yaml_documents_roundtrip() {
+        let term = r#"[{a = "on"}, "yes", 1, {b = ["4:30", "null"]}]"#;
+        assert_yaml_roundtrip_with(term, ExportFormat::YamlDocuments, YamlVersion::Compat);
+        assert_yaml_roundtrip_with(term, ExportFormat::YamlDocuments, YamlVersion::V1_2);
     }
 }

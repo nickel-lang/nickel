@@ -33,6 +33,10 @@ pub enum CliUsageError {
     FieldPathParseError { error: ParseError },
     /// Couldn't determine the format of an input.
     CantDetectFormat { path: PathBuf },
+    /// `--yaml-version` was given with a non-YAML export format.
+    YamlVersionWithoutYaml {
+        format: nickel_lang_core::serialize::ExportFormat,
+    },
     #[cfg(feature = "nix-experimental")]
     NoNixConversion { path: PathBuf },
 }
@@ -163,6 +167,18 @@ impl IntoDiagnostics for CliUsageError {
                     "could not determine format of input file `{}`",
                     path.display()
                 ))]
+            }
+            CliUsageError::YamlVersionWithoutYaml { format } => {
+                vec![
+                    Diagnostic::error()
+                        .with_message(format!(
+                            "`--yaml-version` can't be used with the `{format}` export format"
+                        ))
+                        .with_notes(vec![
+                            "`--yaml-version` only applies to the `yaml` and `yaml-documents` formats"
+                                .to_owned(),
+                        ]),
+                ]
             }
             #[cfg(feature = "nix-experimental")]
             CliUsageError::NoNixConversion { path } => {
