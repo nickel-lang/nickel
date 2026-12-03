@@ -752,6 +752,7 @@ pub fn to_string(format: ExportFormat, rt: &NickelValue) -> Result<String, Point
 /// any new dependencies, because it's used by `toml` internally anyway.
 pub mod toml_deser {
     use crate::{
+        ast::compat::closurize,
         eval::value::NickelValue,
         files::FileId,
         identifier::LocIdent,
@@ -794,7 +795,7 @@ pub mod toml_deser {
 
     impl ToNickelValue for toml_edit::Table {
         fn to_value(&self, pos_table: &mut PosTable, src_id: FileId) -> NickelValue {
-            NickelValue::record_posless(RecordData::new(
+            closurize(NickelValue::record_posless(RecordData::new(
                 self.iter()
                     .map(|(key, val)| {
                         (
@@ -805,7 +806,7 @@ pub mod toml_deser {
                     .collect(),
                 RecordAttrs::default(),
                 None,
-            ))
+            )))
         }
     }
 
@@ -816,13 +817,13 @@ pub mod toml_deser {
                 Value::Integer(i) => NickelValue::number_posless(*i.value()),
                 Value::Float(f) => super::float::value::deserialize_float(*f.value()),
                 Value::Boolean(b) => NickelValue::bool_value_posless(*b.value()),
-                Value::Array(vs) => NickelValue::array_posless(
+                Value::Array(vs) => closurize(NickelValue::array_posless(
                     vs.iter()
                         .map(|val| val.to_value_with_pos(pos_table, val.span(), src_id))
                         .collect(),
                     Vec::new(),
-                ),
-                Value::InlineTable(t) => NickelValue::record_posless(RecordData::new(
+                )),
+                Value::InlineTable(t) => closurize(NickelValue::record_posless(RecordData::new(
                     t.iter()
                         .map(|(key, val)| {
                             (
@@ -833,7 +834,7 @@ pub mod toml_deser {
                         .collect(),
                     RecordAttrs::default(),
                     None,
-                )),
+                ))),
                 // We don't have a proper type to represent datetimes currently, so we just parse
                 // this as a string.
                 Value::Datetime(dt) => NickelValue::string_posless(dt.to_string()),
@@ -846,12 +847,12 @@ pub mod toml_deser {
             match self {
                 toml_edit::Item::None => NickelValue::null(),
                 toml_edit::Item::Table(t) => t.to_value(pos_table, src_id),
-                toml_edit::Item::ArrayOfTables(ts) => NickelValue::array_posless(
+                toml_edit::Item::ArrayOfTables(ts) => closurize(NickelValue::array_posless(
                     ts.iter()
                         .map(|val| val.to_value_with_pos(pos_table, val.span(), src_id))
                         .collect(),
                     Vec::new(),
-                ),
+                )),
                 toml_edit::Item::Value(v) => v.to_value(pos_table, src_id),
             }
         }
