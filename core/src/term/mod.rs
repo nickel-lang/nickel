@@ -611,19 +611,14 @@ impl TypeAnnotation {
     /// Same as [`crate::combine::Combine`], but eliminate duplicate contracts. As there's no
     /// notion of environment when considering mere annotations, we use an unsound contract
     /// equality checking which correspond to comparing contracts syntactically.
-    pub fn combine_dedup(left: Self, right: Self) -> Self {
-        let len1 = left.contracts.len();
-        let mut contracts = left.contracts;
+    pub fn combine_contracts_dedup(
+        left: Vec<LabeledType>,
+        right: Vec<LabeledType>,
+    ) -> Vec<LabeledType> {
+        let len1 = left.len();
+        let mut contracts = left;
 
-        let typ = match (left.typ, right.typ) {
-            (left_ty @ Some(_), Some(right_ty)) => {
-                contracts.push(right_ty);
-                left_ty
-            }
-            (left_ty, right_ty) => left_ty.or(right_ty),
-        };
-
-        for ctr in right.contracts.into_iter() {
+        for ctr in right.into_iter() {
             if !contracts[..len1]
                 .iter()
                 .any(|c| contract_eq::type_eq_noenv(&c.typ, &ctr.typ))
@@ -632,7 +627,7 @@ impl TypeAnnotation {
             }
         }
 
-        TypeAnnotation { typ, contracts }
+        contracts
     }
 }
 
