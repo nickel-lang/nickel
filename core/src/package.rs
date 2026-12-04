@@ -130,4 +130,28 @@ mod tests {
             &Number::from(44)
         );
     }
+
+    // A file a package imports by path resolves package imports against the
+    // package's dependencies.
+    #[test]
+    fn package_import_through_path() {
+        let pkg3 = project_root().join("core/tests/integration/inputs/imports/imported/pkg3");
+        let pkg2 = project_root().join("core/tests/integration/inputs/imports/imported/pkg2");
+
+        let map = PackageMap {
+            top_level: std::iter::once((Ident::new("pkg"), pkg3.clone())).collect(),
+            packages: std::iter::once(((pkg3, Ident::new("dep")), pkg2)).collect(),
+        };
+
+        let mut p: Program<CacheImpl> = ProgramBuilder::new()
+            .add_source_string("import pkg".to_owned(), "<test>")
+            .with_package_map(map)
+            .build()
+            .unwrap();
+
+        assert_eq!(
+            p.eval_full().unwrap().as_number().unwrap(),
+            &Number::from(44)
+        );
+    }
 }
