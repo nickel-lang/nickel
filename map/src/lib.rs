@@ -100,6 +100,7 @@ enum Update<T> {
 }
 
 impl<T> Update<T> {
+    #[inline]
     fn map<U>(self, f: impl FnOnce(T) -> U) -> Update<U> {
         match self {
             Update::Unchanged => Update::Unchanged,
@@ -135,15 +136,21 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
         )
     }
 
+    pub fn contains(&self, key: &K) -> bool {
+        self.get(key).is_some()
+    }
+
     pub fn insert(&self, key: K, value: V) -> Self {
         let hash = hash_key(&key);
 
         let Some(root) = self.root.as_ref() else {
-            let hash = LeveledHash { hash, shift: 0 };
-
             return Map {
                 len: 1,
-                root: Some(Node::singleton_entry(key, value, hash)),
+                root: Some(Node::singleton_entry(
+                    key,
+                    value,
+                    LeveledHash { hash, shift: 0 },
+                )),
             };
         };
 
@@ -155,6 +162,25 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
             } => Map {
                 len: self.len + count_changed as usize,
                 root: Some(updated),
+            },
+        }
+    }
+
+    pub fn remove(&self, key: &K) -> Self {
+        let hash = hash_key(&key);
+
+        let Some(root) = self.root.as_ref() else {
+            return self.clone();
+        };
+
+        match root.remove(key, hash) {
+            Update::Unchanged => self.clone(),
+            Update::Updated {
+                count_changed,
+                updated,
+            } => Map {
+                len: self.len - count_changed as usize,
+                root: updated,
             },
         }
     }
@@ -224,12 +250,12 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
             }
         // Otherwise, we just properly order the pair and create a new bitmap node.
         } else if index1 < index2 {
-            Node::Bitmap(BitmapNode::from_slots_sorted([
+            Node::Bitmap(BitmapNode::from_slots_sorted_sized([
                 (index1, NodeSlot::Entry(entry1)),
                 (index2, NodeSlot::Entry(entry2)),
             ]))
         } else {
-            Node::Bitmap(BitmapNode::from_slots_sorted([
+            Node::Bitmap(BitmapNode::from_slots_sorted_sized([
                 (index2, NodeSlot::Entry(entry2)),
                 (index1, NodeSlot::Entry(entry1)),
             ]))
@@ -253,6 +279,18 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
             Node::Bitmap(bitmap_node) => bitmap_node.insert_level(key, value, hash),
             Node::Collision(collision_node) => collision_node.insert_level(key, value, hash),
             Node::Array(array_node) => array_node.insert_level(key, value, hash),
+        }
+    }
+
+    pub fn remove(&self, key: &K, hash: u64) -> Update<Option<Self>> {
+        self.remove_level(key, LeveledHash { hash, shift: 0 })
+    }
+
+    fn remove_level(&self, key: &K, hash: LeveledHash) -> Update<Option<Self>> {
+        match self {
+            Node::Bitmap(bitmap_node) => bitmap_node.remove_level(key, hash),
+            Node::Collision(collision_node) => collision_node.remove_level(key, hash),
+            Node::Array(array_node) => array_node.remove_level(key, hash).map(Some),
         }
     }
 }
@@ -345,9 +383,40 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> CollisionNode<K, V, 32> {
             }
         }
     }
+
+    fn remove_level(&self, key: &K, hash: LeveledHash) -> Update<Option<Node<K, V, 32>>> {
+        if hash.hash == self.0.hash
+            && let Some(index) = self.0.data.iter().position(|entry| &entry.key == key)
+        {
+            if self.0.data.len() == 1 {
+                return Update::Updated {
+                    count_changed: true,
+                    updated: None,
+                };
+            }
+
+            let mut data = self.0.data.clone();
+            data.swap_remove(index).value;
+
+            Update::Updated {
+                count_changed: true,
+                updated: Some(Node::Collision(
+                    CollisionNodeData {
+                        hash: self.0.hash,
+                        data,
+                    }
+                    .into(),
+                )),
+            }
+        } else {
+            Update::Unchanged
+        }
+    }
 }
 
 impl<K: Hash + Eq + Clone, V: Eq + Clone> ArrayNode<K, V, 32> {
+    const ARRAY_NODE_THRESHOLD: usize = 16;
+
     pub fn get_level(&self, key: &K, hash: LeveledHash) -> Option<&V> {
         self.0.data[hash.index()]
             .as_ref()?
@@ -359,35 +428,59 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> ArrayNode<K, V, 32> {
 
         if let Some(node) = &self.0.data[index] {
             // The slot is taken. We insert into the child node recursively.
-            node.insert_level(key, value, hash.shift()).map(|child| {
-                let mut data = self.0.data.clone();
-                data[index] = Some(child);
-
-                Node::Array(
-                    ArrayNodeData {
-                        count: self.0.count,
-                        data,
-                    }
-                    .into(),
-                )
-            })
+            node.insert_level(key, value, hash.shift())
+                .map(|child| Node::Array(self.with_child_at(self.0.count, index, Some(child))))
         } else {
             // The slot is free: we create a singleton node and return a copy of this array node
             // with the singleton added.
-            let mut data = self.0.data.clone();
-            data[index] = Some(Node::singleton_entry(key, value, hash.shift()));
-
             Update::Updated {
                 count_changed: true,
-                updated: Node::Array(
-                    ArrayNodeData {
-                        count: self.0.count + 1,
-                        data,
-                    }
-                    .into(),
-                ),
+                updated: Node::Array(self.with_child_at(
+                    self.0.count + 1,
+                    index,
+                    Some(Node::singleton_entry(key, value, hash.shift())),
+                )),
             }
         }
+    }
+
+    fn remove_level(&self, key: &K, hash: LeveledHash) -> Update<Node<K, V, 32>> {
+        let index = hash.index();
+
+        if let Some(node) = &self.0.data[index] {
+            // The slot is taken. We remove from the child node recursively.
+            node.remove_level(key, hash.shift()).map(|child| {
+                if child.is_none() && self.0.count == Self::ARRAY_NODE_THRESHOLD {
+                    Node::Bitmap(self.without_child_demoted(index))
+                } else {
+                    Node::Array(self.with_child_at(self.0.count, index, child))
+                }
+            })
+        } else {
+            // The slot is free: the key isn't part of this node.
+            Update::Unchanged
+        }
+    }
+
+    #[inline]
+    fn with_child_at(&self, count: usize, index: usize, child: Option<Node<K, V, 32>>) -> Self {
+        let mut data = self.0.data.clone();
+        data[index] = child;
+
+        ArrayNodeData { count, data }.into()
+    }
+
+    fn without_child_demoted(&self, index: usize) -> BitmapNode<K, V, 32> {
+        BitmapNode::from_slots_sorted(
+            self.0.data.iter().enumerate().filter_map(|(i, node)| {
+                if i == index {
+                    None
+                } else {
+                    node.as_ref().map(|node| (i, NodeSlot::Node(node.clone())))
+                }
+            }),
+            Self::ARRAY_NODE_THRESHOLD - 1,
+        )
     }
 }
 
@@ -407,18 +500,27 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         node2: NodeSlot<K, V, 32>,
     ) -> Self {
         if index1 < index2 {
-            Self::from_slots_sorted([(index1, node1), (index2, node2)])
+            Self::from_slots_sorted_sized([(index1, node1), (index2, node2)])
         } else {
-            Self::from_slots_sorted([(index2, node2), (index1, node1)])
+            Self::from_slots_sorted_sized([(index2, node2), (index1, node1)])
         }
     }
 
-    pub fn from_slots_sorted<I>(entries: I) -> Self
+    pub fn from_slots_sorted_sized<I>(entries: I) -> Self
     where
         I: IntoIterator<IntoIter: ExactSizeIterator, Item = (usize, NodeSlot<K, V, 32>)>,
     {
         let entries = entries.into_iter();
-        let mut data = Vec::with_capacity(entries.len());
+        let len = entries.len();
+        Self::from_slots_sorted(entries, len)
+    }
+
+    pub fn from_slots_sorted<I>(entries: I, len: usize) -> Self
+    where
+        I: IntoIterator<Item = (usize, NodeSlot<K, V, 32>)>,
+    {
+        let entries = entries.into_iter();
+        let mut data = Vec::with_capacity(len);
         let mut bitmap = 0;
 
         for (index, slot) in entries {
@@ -459,7 +561,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         if self.is_slot_empty(index) {
             return Update::Updated {
                 count_changed: true,
-                updated: Node::Bitmap(self.with_child_inserted(key, value, index)),
+                updated: self.with_child_inserted(key, value, index),
             };
         }
 
@@ -506,19 +608,65 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
     }
 
-    fn with_child_inserted(&self, key: K, value: V, index: usize) -> Self {
+    fn remove_level(&self, key: &K, hash: LeveledHash) -> Update<Option<Node<K, V, 32>>> {
+        let index = hash.index();
+
+        // If the slot is not taken, the key isn't in this node.
+        if self.is_slot_empty(index) {
+            return Update::Unchanged;
+        }
+
+        match &self.0.data[self.dense_index(index)] {
+            // If there is already a node, we remove the entry recursively in this node, and create
+            // a copy with the original slot replaced with the result.
+            NodeSlot::Node(node) => node.remove_level(key, hash.shift()).map(|updated| {
+                updated
+                    .map(|node| Node::Bitmap(self.with_child_replaced(NodeSlot::Node(node), index)))
+            }),
+            // There is an entry with the same key. We return a copy where the old entry is
+            // removed.
+            NodeSlot::Entry(entry) if &entry.key == key => Update::Updated {
+                count_changed: true,
+                updated: self.with_child_removed(index).map(Node::Bitmap),
+            },
+            // If there is an entry but with a different key. The key isn't in this node.
+            NodeSlot::Entry(_) => Update::Unchanged,
+        }
+    }
+
+    fn with_child_inserted(&self, key: K, value: V, index: usize) -> Node<K, V, 32> {
+        if self.0.data.len() == ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD - 1 {
+            let mut data = [None; 32];
+
+            for i in 0..data.len() {
+                if !self.is_slot_empty(i) {
+                    todo!("we must split slot entries singleton");
+                }
+            }
+
+            return Node::Array(
+                ArrayNodeData {
+                    count: ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD,
+                    data: todo!(),
+                }
+                .into(),
+            );
+        }
+
         let dense_index = self.dense_index(index);
 
-        BitmapNodeData {
-            bitmap: self.0.bitmap | (1 << index),
-            data: self.0.data[..dense_index + 1]
-                .iter()
-                .cloned()
-                .chain(std::iter::once(NodeSlot::Entry(Entry { key, value })))
-                .chain(self.0.data[dense_index + 1..].iter().cloned())
-                .collect(),
-        }
-        .into()
+        Node::Bitmap(
+            BitmapNodeData {
+                bitmap: self.0.bitmap | (1 << index),
+                data: self.0.data[..dense_index + 1]
+                    .iter()
+                    .cloned()
+                    .chain(std::iter::once(NodeSlot::Entry(Entry { key, value })))
+                    .chain(self.0.data[dense_index + 1..].iter().cloned())
+                    .collect(),
+            }
+            .into(),
+        )
     }
 
     fn with_child_replaced(&self, slot: NodeSlot<K, V, 32>, index: usize) -> Self {
@@ -534,5 +682,28 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
                 .collect(),
         }
         .into()
+    }
+
+    fn with_child_removed(&self, index: usize) -> Option<Self> {
+        if self.0.data.len() == 1 {
+            return None;
+        }
+
+        let dense_index = self.dense_index(index);
+
+        Some(
+            BitmapNodeData {
+                bitmap: self.0.bitmap & !(1 << index),
+                data: self
+                    .0
+                    .data
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, slot)| (i != dense_index).then_some(slot))
+                    .cloned()
+                    .collect(),
+            }
+            .into(),
+        )
     }
 }
