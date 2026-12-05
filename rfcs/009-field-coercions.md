@@ -553,6 +553,39 @@ domain-specific coercions, or as follows:
 let SetByDefault = std.set.SetBy std.to_string
 ```
 
+### Canonicalize at set destruction, not at construction
+
+An alternative to providing a key function at set construction (to
+`std.set.from_array`) is to give the key function at set destruction
+(to `std.set.to_array`). Serialization would need to provide a key
+function, which could be fixed. Without a key function, set union
+would be delayed, until such time that one is provided. In this sense,
+sets would be similar to Bazel's [depsets][], with the main difference
+being that where in Bazel the order of construction of a depset
+through successive unions can be observed in the result, we ask the
+user to pick a canonical order by providing a key function.
+
+The are two advantages to this approach:
+
+1. Users don't need to commit to a canonical order ahead of time.
+2. Without a key function, it becomes possible to envisage adding
+   syntax for set literals.
+
+However, there are also three disadvantages:
+
+1. Absent a key function, `std.set.elem` would have no order to go by
+   so runtime complexity would become linear instead of logarithmic.
+   It would be better to just remove it from the API.
+2. Absent a key function, there is no longer any way to state in the
+   schema a primary key for a collection of records, like we did in
+   the Kubernetes example above.
+3. Customizing the element order before serialization becomes awkward:
+   for all sets in a record, one would have to call `std.set.to_array`
+   manually, providing the desired key function, then let Nickel
+   serialize. To ameliorate this, we would then need the converse
+   metadata keyword to the one proposed here: `uncoerce`... for
+   specifying how to go back to an array from a set.
+
 ### Naming
 
 Coercions are currently referred to as normalizing contracts in Nickel
@@ -622,6 +655,7 @@ there representing sequences, there are likely at least as many
 representing sets. Yet sequences have a natural and direct notation in
 Nickel, but sets do not.
 
+[depsets]: https://bazel.build/extending/depsets
 [json-spec]: https://www.rfc-editor.org/info/rfc8259/
 [nixos-modules]: https://nix.dev/tutorials/module-system/index.html
 [rfc001]: ./001-overriding.md
