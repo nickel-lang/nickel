@@ -2050,12 +2050,16 @@ impl ImportResolver for CacheHub {
                     .unwrap_or_default();
                 parent_path.pop();
 
+                // A file imported by path belongs to the package of the file importing it, so
+                // its own package imports resolve against that package's dependencies.
+                let pkg_id = parent.and_then(|p| self.sources.packages.get(&p)).cloned();
+
                 (
                     std::iter::once(parent_path)
                         .chain(self.sources.import_paths.iter().cloned())
                         .collect(),
                     Path::new(path),
-                    None,
+                    pkg_id,
                     *format,
                 )
             }
@@ -2386,12 +2390,18 @@ impl AstImportResolver for AstResolver<'_, '_> {
                     // This is useful when importing e.g. from the REPL or the CLI directly.
                     .unwrap_or_default();
 
+                // A file imported by path belongs to the package of the file importing it, so
+                // its own package imports resolve against that package's dependencies.
+                let pkg_id = parent_id
+                    .and_then(|p| self.sources.packages.get(&p))
+                    .cloned();
+
                 (
                     std::iter::once(parent_path)
                         .chain(self.sources.import_paths.iter().cloned())
                         .collect(),
                     Path::new(path),
-                    None,
+                    pkg_id,
                     *format,
                 )
             }
