@@ -1182,10 +1182,20 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                         .map(|(id, field)| {
                             let value = field.value_with_pending_contracts();
 
+                            // The pending contracts are applied once and for all, and won't
+                            // propagate through future merges anymore. The contract annotations
+                            // of the field would claim otherwise, so we remove them as well.
+                            let mut metadata = field.metadata.clone();
+                            if let Some(m) = &mut metadata.0
+                                && !m.annotation.contracts.is_empty()
+                            {
+                                Rc::make_mut(m).annotation.contracts.clear();
+                            }
+
                             let field = Field {
                                 value,
                                 pending_contracts: Vec::new(),
-                                metadata: field.metadata.clone(),
+                                metadata,
                             }
                             .closurize(&mut self.context.cache, env.clone());
 

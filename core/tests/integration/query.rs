@@ -49,6 +49,22 @@ pub fn test_query_metadata_after_record_filter() {
 }
 
 #[test]
+pub fn test_query_metadata_after_record_freeze() {
+    let path = "value";
+    let result = program_from(
+        "std.record.freeze { value : Number | std.number.Integer | doc \"kept\" = 10 }",
+    )
+    .with_field_path(path)
+    .query()
+    .unwrap();
+    let metadata = result.metadata.as_ref().unwrap();
+
+    assert!(metadata.annotation.contracts.is_empty());
+    assert!(metadata.annotation.typ.is_some());
+    assert_eq!(metadata.doc.as_deref(), Some("kept"));
+}
+
+#[test]
 pub fn test_query_with_wildcard() {
     let path = "value";
 
