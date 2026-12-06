@@ -14,11 +14,19 @@ Merging is useful to compose small and logical blocks into a potentially complex
 final configuration, making it more manageable. A merge is performed by the `&`
 operator.
 
-Merge is a **symmetric** operation. More pedantically, it is commutative. In
-practice, this means that order doesn't matter, and `left & right` is the same
-thing as `right & left`. When the operands need to be distinguished, as we
-will see for default values for example, the idea is to use special annotations
-(metadata) instead of relying on the order of the operands.
+For values without field-level metadata, merge is a **symmetric** operation.
+More pedantically, it is commutative. In practice, this means that order
+doesn't matter, and `left & right` is the same thing as `right & left`. When the
+operands need to be distinguished, as we will see for default values for
+example, the idea is to use special annotations (metadata) instead of relying
+on the order of the operands.
+
+This order-independence does not hold in general for records with field-level
+contracts or default annotations. In particular, normalizing contracts can
+make the result depend on merge order, as described in
+[#2715](https://github.com/nickel-lang/nickel/issues/2715), and defaults can
+have a similar effect, as described in
+[#2720](https://github.com/nickel-lang/nickel/issues/2720).
 
 **Warning**: At the time of writing, Nickel's version is 1.0. Custom merge
 functions are planned for a future version. They are not detailed here yet. See
