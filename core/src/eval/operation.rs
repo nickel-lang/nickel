@@ -660,20 +660,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                         })
                         .map_err(|miss_field_err| miss_field_err.into_eval_err(pos, pos_op))?;
 
-                    // By construction, mapping freezes the record. We set the frozen flag so
-                    // that operations that require the record to be frozen don't have to
-                    // perform the work again.
-                    let attrs = record.attrs.frozen();
-
-                    Ok(NickelValue::record(
-                        RecordData {
-                            fields,
-                            attrs,
-                            ..record
-                        },
-                        pos_op_inh,
-                    )
-                    .into())
+                    Ok(NickelValue::record(RecordData { fields, ..record }, pos_op_inh).into())
                 } else {
                     Ok(value.with_pos_idx(pos_op).into())
                 }
@@ -1040,7 +1027,16 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                                 !(field.is_empty_optional()
                                     || (ignore_not_exported && field.metadata.not_exported()))
                             })
-                            .map(|(id, field)| (*id, field.clone()))
+                            // The fields are forced with their pending contracts applied.
+                            .map(|(id, field)| {
+                                let field = Field {
+                                    value: field.value_with_pending_contracts(),
+                                    pending_contracts: Vec::new(),
+                                    ..field.clone()
+                                };
+
+                                (*id, field)
+                            })
                             .map_values_closurize(&mut self.context.cache, &env, |_, value| {
                                 mk_term::op1(
                                     UnaryOp::Force {
@@ -4034,12 +4030,11 @@ fn eta_expand(op: UnaryOp, pos_op: PosIdx) -> Term {
 trait MapValuesClosurize: Sized {
     /// Returns a HashMap from `Ident` to `Field` by:
     ///
-    /// 1. Applying the pending contracts to each fields
-    /// 2. Applying the provided function
-    /// 3. Closurizing each result into the shared environment.
+    /// 1. Applying the provided function to the value of each field
+    /// 2. Closurizing each result into the shared environment.
     ///
-    /// Because we applied the pending contracts in 1., they are dropped in the result: all fields
-    /// have an empty set of pending contracts.
+    /// The pending contracts are kept pending: they apply to the new values, and still propagate
+    /// through merging.
     fn map_values_closurize<F, C: Cache>(
         self,
         cache: &mut C,
@@ -4065,17 +4060,15 @@ where
     {
         self.into_iter()
             .map(|(id, field)| {
-                let value = field
-                    .value_with_pending_contracts()
-                    .map(|value| f(id, value))
-                    .ok_or(record::MissingFieldDefErrorData {
+                let value = field.value.clone().map(|value| f(id, value)).ok_or(
+                    record::MissingFieldDefErrorData {
                         id,
                         metadata: field.metadata.clone_inner(),
-                    })?;
+                    },
+                )?;
 
                 let field = Field {
                     value: Some(value),
-                    pending_contracts: Vec::new(),
                     ..field
                 }
                 .closurize(cache, env.clone());
