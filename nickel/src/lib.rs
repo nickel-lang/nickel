@@ -727,8 +727,11 @@ impl Number<'_> {
     /// The exact value of this number, as a rational number.
     ///
     /// Both the numerator and denominator are provided as decimal strings.
-    pub fn as_rational(&self) -> (String, String) {
+    /// The "sign" term is the comparison between this number and zero
+    /// (i.e., `Ordering::Greater` if this number is positive).
+    pub fn as_rational(&self) -> (std::cmp::Ordering, String, String) {
         (
+            self.num.sign(),
             self.num.abs_numerator().to_string(),
             self.num.denominator().to_string(),
         )

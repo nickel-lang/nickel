@@ -125,6 +125,12 @@ impl Number {
     pub fn try_from_float_simplest<F: PrimitiveFloat>(x: F) -> Result<Self, TryFromFloatError> {
         x.to_number_simplest().ok_or(TryFromFloatError)
     }
+    
+    /// The sign of the number (or more precisely: its comparison to zero).
+    #[inline]
+    pub fn sign(&self) -> std::cmp::Ordering {
+        self.cmp(&Number::ZERO)
+    }
 
     /// The absolute value of the numerator, in lowest terms.
     #[inline]
