@@ -2,25 +2,80 @@ use std::ffi::OsString;
 
 use nickel_lang_core::{
     error::{
-        Error,
+        Error, PointedExportErrorData,
         report::{ColorOpt, report_as_str},
     },
-    eval::cache::{Cache, CacheImpl},
+    eval::{cache::CacheImpl, value::NickelValue},
+    files::Files,
     program::{Program, ProgramBuilder},
+    repl::{EvalResult, Repl, ReplImpl},
     serialize,
 };
 
-use pyo3::{create_exception, exceptions::PyException, prelude::*};
+use pyo3::{
+    PyErr, PyResult, create_exception, exceptions::PyException, pyclass, pyfunction, pymethods,
+    pymodule,
+};
 
 create_exception!(nickel, NickelException, PyException);
 
-/// Turn an internal Nickel error into a PyErr with a fancy diagnostic message
-fn error_to_exception<E: Into<Error>, EC: Cache>(error: E, program: &mut Program<EC>) -> PyErr {
-    NickelException::new_err(report_as_str(
-        &mut program.files(),
-        error.into(),
-        ColorOpt::default(),
-    ))
+fn make_py_exception(mut files: Files, err: impl Into<Error>) -> PyErr {
+    NickelException::new_err(report_as_str(&mut files, err.into(), ColorOpt::Never))
+}
+
+fn to_json_str(term: NickelValue) -> Result<String, PointedExportErrorData> {
+    serialize::validate(serialize::ExportFormat::Json, &term)?;
+    serialize::to_string(serialize::ExportFormat::Json, &term)
+}
+
+/// Python wrapper for a REPL instance.
+#[pyclass(unsendable)]
+pub struct Context {
+    inner: ReplImpl<CacheImpl>,
+}
+
+impl Context {
+    fn bail(&mut self, e: impl Into<Error>) -> PyErr {
+        make_py_exception(self.inner.cache_mut().sources.files().clone(), e)
+    }
+}
+
+#[pymethods]
+impl Context {
+    #[new]
+    #[pyo3(signature=(import_paths = None))]
+    fn new(import_paths: Option<Vec<OsString>>) -> PyResult<Self> {
+        let mut this = Self {
+            inner: ReplImpl::new(std::io::stderr()),
+        };
+        if let Some(paths) = &import_paths {
+            this.inner
+                .cache_mut()
+                .sources
+                .add_import_paths(paths.into_iter());
+        }
+        this.inner.load_stdlib().map_err(|e| this.bail(e))?;
+        Ok(this)
+    }
+
+    pub fn send(&mut self, source: &str) -> PyResult<()> {
+        self.inner
+            .eval(source)
+            .map(|_| ())
+            .map_err(|e| self.bail(e))
+    }
+
+    pub fn eval(&mut self, source: &str) -> PyResult<Option<String>> {
+        Ok(
+            match self.inner.eval_full(source).map_err(|e| self.bail(e))? {
+                EvalResult::Evaluated(value) => Some(
+                    to_json_str(value)
+                        .map_err(|e| self.bail(e.with_pos_table(self.inner.pos_table().clone())))?,
+                ),
+                EvalResult::Bound(_) => None,
+            },
+        )
+    }
 }
 
 /// Evaluate from a Python str of a Nickel expression to a Python str of the resulting JSON.
@@ -45,24 +100,14 @@ pub fn run(expr: String, import_paths: Option<Vec<OsString>>) -> PyResult<String
 
     let term = program
         .eval_full_for_export()
-        .map_err(|error| error_to_exception(error, &mut program))?;
+        .map_err(|error| make_py_exception(program.files(), error))?;
 
-    serialize::validate(serialize::ExportFormat::Json, &term).map_err(|error| {
-        error_to_exception(
+    to_json_str(term).map_err(|error| {
+        make_py_exception(
+            program.files(),
             error.with_pos_table(program.pos_table().clone()),
-            &mut program,
         )
-    })?;
-
-    let json_string =
-        serialize::to_string(serialize::ExportFormat::Json, &term).map_err(|error| {
-            error_to_exception(
-                error.with_pos_table(program.pos_table().clone()),
-                &mut program,
-            )
-        })?;
-
-    Ok(json_string)
+    })
 }
 
 #[pymodule]
@@ -71,13 +116,16 @@ mod nickel {
     use super::run;
 
     #[pymodule_export]
+    use super::Context;
+
+    #[pymodule_export]
     use super::NickelException;
 }
 
 #[cfg(test)]
 mod tests {
-    use super::run;
-    use pyo3::Python;
+    use super::{Context, run};
+    use pyo3::{PyResult, Python};
 
     #[test]
     fn run_skips_not_exported_fields() {
@@ -87,5 +135,28 @@ mod tests {
                 .map_err(|e| e.value(py).to_string())
         });
         assert_eq!(result.as_deref(), Ok("{\n  \"foo\": 1\n}"));
+    }
+
+    #[test]
+    fn context_state() {
+        Python::initialize();
+        let result = Python::attach(|_| -> PyResult<()> {
+            let mut ctx = Context::new(None)?;
+
+            ctx.send("let x = 1")?;
+            assert_eq!(ctx.eval("x")?.as_deref(), Some("1"));
+
+            assert!(ctx.eval("let y = x + x")?.is_none());
+            assert_eq!(ctx.eval("y")?.as_deref(), Some("2"));
+
+            assert_eq!(ctx.eval("let z = y + y in z + z")?.as_deref(), Some("8"));
+            assert!(ctx.send("z").is_err());
+
+            assert!(ctx.send("let z = std.fail_with \"UNFORCED\"").is_ok());
+            assert!(ctx.eval("z").is_err());
+
+            Ok(())
+        });
+        assert!(result.is_ok());
     }
 }
