@@ -2,6 +2,7 @@ use nickel_lang_core::{
     eval::cache::CacheImpl,
     program::{Program, ProgramBuilder},
     term::{TypeAnnotation, make as mk_term, record::FieldMetadata},
+    typ::TypeF,
 };
 
 use nickel_lang_utils::test_program::TestProgram;
@@ -120,4 +121,44 @@ pub fn test_query_with_wildcard() {
         r#"{value : Number -> Number = (fun x => x + 1)}"#,
         path,
     );
+}
+
+/// Type annotations don't propagate through merging. When the annotated value is overridden or
+/// merged with another value, the merged field must not report the type annotation, neither as a
+/// type nor as a contract. See https://github.com/nickel-lang/nickel/issues/2732.
+#[test]
+pub fn test_query_merged_type_annotations() {
+    let path = "value";
+
+    #[track_caller]
+    fn assert_no_annotation(src: &'static str, path: &str) {
+        let result = program_from(src).with_field_path(path).query().unwrap();
+        if let Some(metadata) = result.metadata.as_ref() {
+            assert!(
+                metadata.annotation.is_empty(),
+                "unexpected annotation for {src}"
+            );
+        }
+    }
+
+    assert_no_annotation(
+        r#"{ value : Number = 10 } & { value | force = "foo" }"#,
+        path,
+    );
+    assert_no_annotation(
+        r#"{ value : { foo : Number } = { foo = 1 } } & { value : { bar : Number } = { bar = 1 } }"#,
+        path,
+    );
+
+    // The type annotation of the value that wins is kept.
+    let result = program_from(r#"{ value : Number | default = 10 } & { value : String = "foo" }"#)
+        .with_field_path(path)
+        .query()
+        .unwrap();
+    let annotation = &result.metadata.as_ref().unwrap().annotation;
+    assert!(matches!(
+        annotation.typ.as_ref().map(|ty| &ty.typ.typ),
+        Some(TypeF::String)
+    ));
+    assert!(annotation.contracts.is_empty());
 }
