@@ -225,9 +225,9 @@ impl TermCache {
 /// Virtual file prefix: an in-memory source identified by an opaque name that is never resolved
 /// or checked against the filesystem, so it may contain arbitrary characters.
 ///
-/// An import written as `import "nickelfs://<name>"` resolves against the virtual files
+/// An import written as `import "nickelfs:<name>"` resolves against the virtual files
 /// registered in the source cache (see [SourcePath::VirtualFile]).
-pub const VIRTUAL_PATH_PREFIX: &str = "nickelfs://";
+pub const VIRTUAL_PATH_PREFIX: &str = "nickelfs:";
 
 /// Returns `true` if `path` is prefixed by [VIRTUAL_PATH_PREFIX].
 pub fn is_virtual_path(path: impl AsRef<OsStr>) -> bool {
@@ -1853,7 +1853,7 @@ pub enum SourcePath {
     /// the target of an import statement.
     Path(PathBuf, InputFormat),
     /// An in-memory source identified by an opaque name rather than a filesystem path. All names
-    /// must begin with "nickelfs://", and can be imported via `import "nickelfs://<identifier>"`
+    /// must begin with "nickelfs:", and can be imported via `import "nickelfs:<identifier>"`
     VirtualFile(OsString, InputFormat),
     /// A subrange of a file at the given path.
     ///
