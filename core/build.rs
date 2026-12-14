@@ -1,4 +1,7 @@
 fn main() {
+    // Don't rerun build script if anything including tests/ and benches/ changes.
+    println!("cargo:rerun-if-changed=build.rs");
+
     #[cfg(feature = "nix-experimental")]
     {
         use cxx_build::CFG;
