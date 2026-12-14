@@ -146,6 +146,10 @@ imbl-sized-chunks = "0.2"
 [profile.dev.package.lalrpop]
 opt-level = 3
 
+# Keep debug info, but outside of binaries, for faster incremental builds.
+[profile.dev]
+split-debuginfo = "unpacked"
+
 [profile.release.package.lalrpop]
 opt-level = 3
 
