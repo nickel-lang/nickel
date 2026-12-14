@@ -1,6 +1,6 @@
 # Nickel
 
-[![Continuous integration](https://github.com/tweag/nickel/workflows/Continuous%20integration/badge.svg)](https://github.com/tweag/nickel/actions?query=branch%3Amaster)
+[![Continuous integration](https://github.com/nickel-lang/nickel/workflows/Continuous%20integration/badge.svg)](https://github.com/nickel-lang/nickel/actions?query=branch%3Amaster)
 [![Website](https://img.shields.io/website-up-down-green-red/http/cv.lbesson.qc.to.svg)](https://nickel-lang.org)
 [![Discord](https://img.shields.io/badge/Discord-100000?style=flat&logo=Discord&logoColor=C3C3C3&labelColor=4179DA&color=010101)][discord]
 
@@ -83,9 +83,9 @@ abstractions or just feel ad hoc. Nickel buys you more for less.
 
 Related projects that are part of the Nickel ecosystem:
 
-- [nickel-kubernetes](https://github.com/tweag/nickel-kubernetes): a collection
+- [nickel-kubernetes](https://github.com/nickel-lang/nickel-kubernetes): a collection
     of auto-generated Nickel contracts (schemas) for Kubernetes resources.
-- [Terraform-Nickel](https://github.com/tweag/tf-ncl): write Terraform
+- [Terraform-Nickel](https://github.com/nickel-lang/tf-ncl): write Terraform
     configuration with Nickel
 - [Organist](https://github.com/nickel-lang/organist): batteries included
     environments with Nickel inside
@@ -112,7 +112,7 @@ the `nickel-lang-core` crate documentation).
      Nickel directly with `nix run nixpkgs#nickel`. You can use [our binary
      cache](https://tweag-nickel.cachix.org/) to prevent rebuilding a lot of
      packages. Pass arguments to Nickel with an extra `--` as in `nix run
-     nixpkgs#nickel -- repl`. Use `github:tweag/nickel` to run the unstable
+     nixpkgs#nickel -- repl`. Use `github:nickel-lang/nickel` to run the unstable
      version (`master` in practice).
    - Again with flake-enabled Nix, you can install Nickel in your profile with
      `nix profile install nixpkgs#nickel`. The `nickel` command is then in your
@@ -178,7 +178,7 @@ It also has a [tree-sitter
 grammar](https://github.com/nickel-lang/tree-sitter-nickel) which provides
 highlighting in an editor-independent way. The Nickel Language Server (NLS)
 provides in-editor diagnostics, type hints, and auto-completion. Please follow
-[the LSP guide](https://github.com/tweag/nickel/tree/master/lsp) to set up
+[the LSP guide](https://github.com/nickel-lang/nickel/tree/master/lsp) to set up
 syntax highlighting and NLS.
 
 #### Formatting
@@ -267,11 +267,11 @@ The next steps we plan to work on are:
   mechanism in order to perform fast re-evaluation upon small changes to a
   configuration.
 - Implement a bytecode compiler and virtual machine
-  ([RFC007](https://github.com/tweag/nickel/blob/master/rfcs/007-bytecode-interpreter.md))
+  ([RFC007](https://github.com/nickel-lang/nickel/blob/master/rfcs/007-bytecode-interpreter.md))
   for improved performance
 - Custom merge functions (second part of the
   [overriding
-  proposal](https://github.com/tweag/nickel/blob/9fd6e436c0db8f101d4eb26cf97c4993357a7c38/rfcs/001-overriding.md))
+  proposal](https://github.com/nickel-lang/nickel/blob/9fd6e436c0db8f101d4eb26cf97c4993357a7c38/rfcs/001-overriding.md))
 
 ## Comparison
 
