@@ -235,6 +235,12 @@ Run tests with
 cargo test
 ```
 
+This skips the C, Python and WASM bindings. To include them, run
+
+```console
+cargo test --workspace
+```
+
 ### Documentation
 
 The user manual is available [on the nickel-lang.org
