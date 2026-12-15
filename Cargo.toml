@@ -24,7 +24,7 @@ license = "MIT"
 edition = "2024"
 rust-version = "1.89"
 keywords = ["configuration", "language", "nix", "nickel"]
-repository = "https://github.com/tweag/nickel"
+repository = "https://github.com/nickel-lang/nickel"
 homepage = "https://nickel-lang.org"
 readme = "README.md"
 

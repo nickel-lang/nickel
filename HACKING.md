@@ -40,7 +40,7 @@ Other noteworthy items:
 
 To set up a development environment using a recent Nix (>= 2.4):
 
-1. Clone the repository: `git clone git@github.com:tweag/nickel.git`
+1. Clone the repository: `git clone git@github.com:nickel-lang/nickel.git`
 2. At the root of the repository, run `nix develop`. You should now be dropped
    in a shell with all the required tool to hack on Nickel (`rust`, `cargo`,
    etc.)
