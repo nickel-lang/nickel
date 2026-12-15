@@ -1190,7 +1190,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                             if let Some(m) = &mut metadata.0
                                 && !m.annotation.contracts.is_empty()
                             {
-                                Rc::make_mut(m).annotation.contracts.clear();
+                                Rc::make_mut(m).annotation.contracts = Vec::new();
                             }
 
                             let field = Field {
