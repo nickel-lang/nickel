@@ -14,6 +14,7 @@ use crate::{
     typ::*,
 };
 
+use nickel_lang_parser::utils::PACKAGE_ALIAS_PREFIX;
 use once_cell::sync::Lazy;
 use pretty::docs;
 pub use pretty::{DocAllocator, DocBuilder, Pretty};
@@ -965,9 +966,14 @@ impl<'a> Pretty<'a, Allocator> for &Term {
                     },
                 ]
             }
-            Term::Import(term::Import::Package { id }) => {
-                allocator.text("import ").append(id.to_string())
-            }
+            Term::Import(term::Import::Package { id }) => docs![
+                allocator,
+                "import",
+                allocator.space(),
+                allocator
+                    .escaped_string(&format!("{PACKAGE_ALIAS_PREFIX}{id}"))
+                    .double_quotes(),
+            ],
             Term::ResolvedImport(id) => allocator.text(format!("import <file_id: {id:?}>")),
             Term::ParseError(_) => allocator.text("%<parse error>"),
             Term::RuntimeError(_) => allocator.text("%<runtime error>"),

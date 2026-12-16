@@ -767,3 +767,22 @@ fn import() {
             .into()
     );
 }
+
+#[test]
+fn package_import() {
+    let alloc = AstAlloc::new();
+    assert_eq!(
+        parse_without_pos(&alloc, "import \"@foo\""),
+        alloc.import_package("foo".into()).into()
+    );
+    assert_eq!(
+        parse_without_pos(&alloc, "import \"./@foo.ncl\""),
+        alloc
+            .import_path("./@foo.ncl".into(), InputFormat::Nickel)
+            .into()
+    );
+    assert_matches!(
+        parse(&alloc, "import foo"),
+        Err(ParseError::UnexpectedToken(_, _))
+    );
+}

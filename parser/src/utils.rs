@@ -20,7 +20,7 @@ use crate::{
     combine::CombineAlloc,
     files::FileId,
     fun,
-    identifier::LocIdent,
+    identifier::{Ident, LocIdent},
     position::{RawSpan, TermPos},
     primop_app,
 };
@@ -386,11 +386,18 @@ pub fn mk_let<'ast>(
     Ok(alloc.let_block(bindings, body, rec))
 }
 
+/// Marker for a package alias, as in `import "@foo"`.
+pub const PACKAGE_ALIAS_PREFIX: char = '@';
+
 pub fn mk_import_based_on_filename(
     alloc: &AstAlloc,
     path: String,
     _span: RawSpan,
 ) -> Result<Node<'_>, ParseError> {
+    if let Some(alias) = path.strip_prefix(PACKAGE_ALIAS_PREFIX) {
+        return Ok(alloc.import_package(Ident::new(alias)));
+    }
+
     let path = OsString::from(path);
     let format: Option<InputFormat> = InputFormat::from_path(&path);
 
