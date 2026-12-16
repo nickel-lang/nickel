@@ -3933,7 +3933,6 @@ dependencies = [
  "logos",
  "metrics",
  "metrics-util",
- "nickel-lang-utils",
  "nickel-lang-vector",
  "ouroboros",
  "pretty",
