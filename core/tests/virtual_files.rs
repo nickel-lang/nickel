@@ -8,8 +8,8 @@ use nickel_lang_core::{
 use std::io::Cursor;
 
 const FOOBAR: &str = r#"{ foo = 1 }"#;
-const AUXCHECK: &str = r#"let k = import "nickelfs://foobar.ncl" in { bar = k.foo }"#;
-const NESTED: &str = r#"let k = import "nickelfs://foobar.ncl" in { sub = k.foo }"#;
+const AUXCHECK: &str = r#"let k = import "nickelfs:foobar.ncl" in { bar = k.foo }"#;
+const NESTED: &str = r#"let k = import "nickelfs:foobar.ncl" in { sub = k.foo }"#;
 
 fn run(main: &'static str, virtuals: Vec<(&'static str, &'static str)>) -> String {
     let mut b = ProgramBuilder::new().add_source_with_format(
@@ -35,7 +35,7 @@ fn run(main: &'static str, virtuals: Vec<(&'static str, &'static str)>) -> Strin
 #[test]
 fn virtual_file_imports() {
     let out = run(
-        r#"let k = import "nickelfs://foobar.ncl" in { a = k.foo }"#,
+        r#"let k = import "nickelfs:foobar.ncl" in { a = k.foo }"#,
         vec![("foobar.ncl", FOOBAR)],
     );
     assert!(out.starts_with("OK"), "{out}");
@@ -44,7 +44,7 @@ fn virtual_file_imports() {
 #[test]
 fn virtual_file_imports_virtual_file() {
     let out = run(
-        r#"let s = import "nickelfs://auxcheck.ncl" in { b = s.bar }"#,
+        r#"let s = import "nickelfs:auxcheck.ncl" in { b = s.bar }"#,
         vec![("foobar.ncl", FOOBAR), ("auxcheck.ncl", AUXCHECK)],
     );
     assert!(out.starts_with("OK"), "{out}");
@@ -55,7 +55,7 @@ fn virtual_file_imports_virtual_file() {
 #[test]
 fn virtual_file_slashes_check() {
     let out = run(
-        r#"let s = import "nickelfs://std/extra.ncl" in { c = s.sub }"#,
+        r#"let s = import "nickelfs:std/extra.ncl" in { c = s.sub }"#,
         vec![("foobar.ncl", FOOBAR), ("std/extra.ncl", NESTED)],
     );
     assert!(out.starts_with("OK"), "{out}");
@@ -65,7 +65,7 @@ fn virtual_file_slashes_check() {
 #[test]
 fn virtual_file_accepts_invalid_path() {
     let out = run(
-        r#"let k = import "nickelfs://a:b*c?\"d.ncl" in { e = k.foo }"#,
+        r#"let k = import "nickelfs:a:b*c?\"d.ncl" in { e = k.foo }"#,
         vec![("a:b*c?\"d.ncl", FOOBAR)],
     );
     assert!(out.starts_with("OK"), "{out}");
@@ -76,7 +76,7 @@ fn virtual_file_accepts_invalid_path() {
 #[test]
 fn virtual_file_relative_import_fails() {
     let out = run(
-        r#"let s = import "nickelfs://rel.ncl" in { f = s.x }"#,
+        r#"let s = import "nickelfs:rel.ncl" in { f = s.x }"#,
         vec![("rel.ncl", r#"let k = import "foobar.ncl" in { x = k.foo }"#)],
     );
     assert!(out.contains("could not find import"), "{out}");
@@ -95,7 +95,7 @@ fn virtual_file_ignores_plain_import() {
 #[test]
 fn virtual_file_failed_import() {
     let out = run(
-        r#"let k = import "nickelfs://nope.ncl" in { h = k.foo }"#,
+        r#"let k = import "nickelfs:nope.ncl" in { h = k.foo }"#,
         vec![("foobar.ncl", FOOBAR)],
     );
     assert!(out.contains("no virtual file is registered"), "{out}");
@@ -105,16 +105,16 @@ fn virtual_file_failed_import() {
 #[test]
 fn virtual_file_source_cache() {
     let mut sc = SourceCache::new();
-    let sp = SourcePath::VirtualFile("nickelfs://foobar.ncl".into(), InputFormat::Nickel);
+    let sp = SourcePath::VirtualFile("nickelfs:foobar.ncl".into(), InputFormat::Nickel);
 
     let id = sc.add_virtual_file(
-        "nickelfs://foobar.ncl",
+        "nickelfs:foobar.ncl",
         InputFormat::Nickel,
         FOOBAR.to_owned(),
     );
     assert_eq!(sc.id_of(&sp), Some(id));
     assert_eq!(
-        sc.get_virtual_file("nickelfs://foobar.ncl".as_ref(), InputFormat::Nickel),
+        sc.get_virtual_file("nickelfs:foobar.ncl".as_ref(), InputFormat::Nickel),
         Some(id)
     );
 
@@ -125,7 +125,7 @@ fn virtual_file_source_cache() {
 
     // The format is part of the identity.
     assert_eq!(
-        sc.get_virtual_file("nickelfs://foobar.ncl".as_ref(), InputFormat::Json),
+        sc.get_virtual_file("nickelfs:foobar.ncl".as_ref(), InputFormat::Json),
         None
     );
 }
