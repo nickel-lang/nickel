@@ -4264,9 +4264,10 @@
         - All lazy pending contracts accumulated through merging and annotations
           will be applied and flushed. **This means that the contracts of this
           record won't propagate through future merges anymore after freezing**.
+          Accordingly, the contract annotations of the fields are removed.
 
-        Note that the documentation and the priority of the fields aren't
-        affected.
+        Note that the documentation, the type annotation and the priority of
+        the fields aren't affected.
 
         `freeze` is used internally in the stdlib when applying dictionary
         operations, such as `std.record.insert` or `std.record.remove`. Indeed,
