@@ -15,6 +15,21 @@ members = [
     "vector",
     "wasm-repl",
 ]
+# Don't build C, Python and WASM binding by default because it's slow.
+# Use --workspace to include them.
+default-members = [
+    "cli",
+    "core",
+    "flock",
+    "fmt",
+    "git",
+    "lsp/lsp-harness",
+    "lsp/nls",
+    "package",
+    "parser",
+    "utils",
+    "vector",
+]
 resolver = "2"
 
 [workspace.package]
