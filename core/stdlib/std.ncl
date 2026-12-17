@@ -3739,7 +3739,7 @@
         # => { hello = 2, world = 3 }
         ```
       "%
-      = fun f r => %record/map% r f,
+      = fun f r => %record/map% (%record/freeze% r) f,
 
     fields
       : forall a. { _ : a } -> Array String
