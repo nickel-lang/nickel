@@ -751,6 +751,7 @@ impl<'a> Pretty<'a, Allocator> for &NickelValue {
         match self.content_ref() {
             ValueContentRef::Null => allocator.text("null"),
             ValueContentRef::Bool(b) => allocator.as_string(b),
+            ValueContentRef::Number(n) if n.is_integer() => allocator.as_string(n),
             ValueContentRef::Number(n) => allocator.as_string(n.to_sci()),
             ValueContentRef::Array(container) =>
             // NOTE: the Array attributes are ignored here. They contain only
@@ -1412,6 +1413,13 @@ mod tests {
                 - (-b)"
             },
         );
+    }
+
+    #[test]
+    fn pretty_integer() {
+        assert_long_short_term("10844674402036854", "10844674402036854");
+        assert_long_short_term("-10844674402036854", "-10844674402036854");
+        assert_long_short_term("18446744073709551616000", "18446744073709551616000");
     }
 
     #[test]
