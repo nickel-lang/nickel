@@ -185,10 +185,12 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
         }
     }
 
+    #[inline]
     pub const fn len(&self) -> usize {
         self.len
     }
 
+    #[inline]
     pub const fn is_empty(&self) -> bool {
         self.len == 0
     }
@@ -450,6 +452,8 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> ArrayNode<K, V, 32> {
         if let Some(node) = &self.0.data[index] {
             // The slot is taken. We remove from the child node recursively.
             node.remove_level(key, hash.shift()).map(|child| {
+                // If we removed a full node, and we're at the threshold, we need to convert the new
+                // node back to a bitmap node.
                 if child.is_none() && self.0.count == Self::ARRAY_NODE_THRESHOLD {
                     Node::Bitmap(self.without_child_demoted(index))
                 } else {
@@ -561,7 +565,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         if self.is_slot_empty(index) {
             return Update::Updated {
                 count_changed: true,
-                updated: self.with_child_inserted(key, value, index),
+                updated: self.with_child_inserted(key, value, hash),
             };
         }
 
@@ -634,36 +638,59 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
     }
 
-    fn with_child_inserted(&self, key: K, value: V, index: usize) -> Node<K, V, 32> {
-        if self.0.data.len() == ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD - 1 {
-            let mut data = [None; 32];
+    fn with_child_inserted(&self, key: K, value: V, hash: LeveledHash) -> Node<K, V, 32> {
+        if self.0.data.len() + 1 == ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD {
+            self.with_child_promoted(key, value, hash)
+        } else {
+            let index = hash.index();
+            let dense_index = self.dense_index(index);
 
-            for i in 0..data.len() {
-                if !self.is_slot_empty(i) {
-                    todo!("we must split slot entries singleton");
-                }
-            }
-
-            return Node::Array(
-                ArrayNodeData {
-                    count: ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD,
-                    data: todo!(),
+            Node::Bitmap(
+                BitmapNodeData {
+                    bitmap: self.0.bitmap | (1 << index),
+                    data: self.0.data[..dense_index + 1]
+                        .iter()
+                        .cloned()
+                        .chain(std::iter::once(NodeSlot::Entry(Entry { key, value })))
+                        .chain(self.0.data[dense_index + 1..].iter().cloned())
+                        .collect(),
                 }
                 .into(),
-            );
+            )
+        }
+    }
+
+    fn with_child_promoted(&self, key: K, value: V, hash: LeveledHash) -> Node<K, V, 32> {
+        let mut data = [const { None }; 32];
+        let index = hash.index();
+        let hash_shifted = hash.shift();
+
+        for i in (0..index).chain(index + 1..32) {
+            if !self.is_slot_empty(i) {
+                match &self.0.data[self.dense_index(i)] {
+                    NodeSlot::Node(node) => data[i] = Some(node.clone()),
+                    NodeSlot::Entry(entry) => {
+                        data[i] = Some(Node::singleton_entry(
+                            entry.key.clone(),
+                            entry.value.clone(),
+                            LeveledHash {
+                                hash: hash_key(&entry.key),
+                                shift: hash_shifted.shift,
+                            },
+                        ))
+                    }
+                }
+            }
         }
 
-        let dense_index = self.dense_index(index);
+        // This method should only be called on a node where the slot for this entry is free.
+        debug_assert!(self.is_slot_empty(index));
+        data[index] = Some(Node::singleton_entry(key, value, hash_shifted));
 
-        Node::Bitmap(
-            BitmapNodeData {
-                bitmap: self.0.bitmap | (1 << index),
-                data: self.0.data[..dense_index + 1]
-                    .iter()
-                    .cloned()
-                    .chain(std::iter::once(NodeSlot::Entry(Entry { key, value })))
-                    .chain(self.0.data[dense_index + 1..].iter().cloned())
-                    .collect(),
+        Node::Array(
+            ArrayNodeData {
+                count: ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD,
+                data,
             }
             .into(),
         )
