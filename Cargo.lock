@@ -3936,6 +3936,7 @@ dependencies = [
  "clap",
  "codespan",
  "codespan-reporting 0.13.1",
+ "criterion",
  "dashu-base",
  "dashu-float",
  "dashu-int",

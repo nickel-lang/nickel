@@ -9,8 +9,8 @@ keywords.workspace = true
 license.workspace = true
 repository.workspace = true
 readme.workspace = true
-# The tests use inputs from the whole repository.
-exclude = ["resources", "tests"]
+# The tests and benchmarks use inputs from the whole repository.
+exclude = ["benches", "resources", "tests"]
 
 [features]
 metrics = ["dep:metrics"]
@@ -46,6 +46,11 @@ lalrpop.workspace = true
 
 [dev-dependencies]
 assert_matches.workspace = true
+criterion.workspace = true
 indoc.workspace = true
 insta = { workspace = true, features = ["filters", "glob"] }
 pretty_assertions.workspace = true
+
+[[bench]]
+name = "parse"
+harness = false
