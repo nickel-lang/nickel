@@ -11,7 +11,6 @@ use super::error::ParseError;
 use crate::{
     app,
     ast::{
-        Number,
         pattern::bindings::Bindings as _,
         record::{FieldDef, FieldMetadata, Include},
         *,
@@ -23,16 +22,6 @@ use crate::{
     position::{RawSpan, TermPos},
     primop_app,
 };
-
-pub struct ParseNumberError;
-
-pub fn parse_number_sci(slice: &str) -> Result<Number, ParseNumberError> {
-    Number::from_sci_str(slice).ok_or(ParseNumberError)
-}
-
-pub fn parse_number_base(base: u8, slice: &str) -> Result<Number, ParseNumberError> {
-    Number::from_str_radix(slice, base).ok_or(ParseNumberError)
-}
 
 /// Distinguish between the standard string opening delimiter `"`, the multi-line string
 /// opening delimiter `m%"`, and the symbolic string opening delimiter `s%"`.

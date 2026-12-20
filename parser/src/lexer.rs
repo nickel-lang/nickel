@@ -29,11 +29,7 @@
 //! `0`, this is the end of the current interpolated expressions, and we leave the normal mode and
 //! go back to string mode. In our example, this is the second `}`: at this point, the lexer knows
 //! that the coming characters must be lexed as string tokens, and not as normal tokens.
-use crate::{
-    ast::Number,
-    error::LexicalError,
-    utils::{parse_number_base, parse_number_sci},
-};
+use crate::{ast::Number, error::LexicalError};
 
 use logos::Logos;
 use std::ops::Range;
@@ -70,13 +66,13 @@ pub enum NormalToken<'input> {
     // also with the identifier regex in `std.package.Manifest`
     #[regex("_*[a-zA-Z][_a-zA-Z0-9-']*")]
     Identifier(&'input str),
-    #[regex("[0-9]*\\.?[0-9]+([eE][+\\-]?[0-9]+)?", |lex| parse_number_sci(lex.slice()).ok())]
+    #[regex("[0-9]*\\.?[0-9]+([eE][+\\-]?[0-9]+)?", |lex| Number::from_sci_str(lex.slice()))]
     DecNumLiteral(Number),
-    #[regex("0x[A-Fa-f0-9]+", |lex| parse_number_base(16, &lex.slice()[2..]).ok())]
+    #[regex("0x[A-Fa-f0-9]+", |lex| Number::from_str_radix(&lex.slice()[2..], 16))]
     HexNumLiteral(Number),
-    #[regex("0o[0-7]+", |lex| parse_number_base(8, &lex.slice()[2..]).ok())]
+    #[regex("0o[0-7]+", |lex| Number::from_str_radix(&lex.slice()[2..], 8))]
     OctNumLiteral(Number),
-    #[regex("0b[01]+", |lex| parse_number_base(2, &lex.slice()[2..]).ok())]
+    #[regex("0b[01]+", |lex| Number::from_str_radix(&lex.slice()[2..], 2))]
     BinNumLiteral(Number),
 
     // **IMPORTANT**
