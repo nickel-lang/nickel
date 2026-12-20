@@ -113,7 +113,7 @@ depending on context. NixOS similarly has the `boolByOr` option type,
 which selects the semilattice under boolean OR, when the default is
 is to merge by equality.
 
-### Coercions
+### Coercions for backwards compatibility
 
 A set of configuration modules might have many users, as is the case
 of NixOS. Over time, the modules' schema is bound to evolve, including
@@ -124,10 +124,27 @@ coerce any encountered bare string to the singleton set, to avoid the
 change in expected type being a breaking change for users.
 
 Contract annotations on fields can act as coercions, but since
-[RFC005][], they run too late to affect the results of the merge.
+[RFC005], they run too late to affect the results of the merge.
 Therefore, we need the merge operator to itself apply the coercions.
 That is, we sometimes need a nonstandard (but still associative,
 commutative and idempotent) merge, depending on context.
+
+### Coercions for deserialization
+
+Serialization of Nickel values is not in general injective. For
+example, `'foo` and `"foo"` both serialize to `"foo"` in JSON. So
+round tripping values through JSON does not always yield the original
+value. We need a schema to describe the shape of the data we expect.
+For example:
+
+```nickel
+{ protocol | std.enum.TagOrString }
+```
+
+Serializing, say, `{ protocol = 'http }` yields `{ "protocol":
+"http" }`. Applying the above schema to it gives us the original value
+back. This works, except for the commutativity problem of normalizing
+contracts, described in the next section.
 
 ### The normalizing contract commutativity problem
 
@@ -137,9 +154,9 @@ But some contracts are coercions in the sense above: a retraction of
 type `A + B` onto type `A`, which passes through values of `A`
 unchanged and converts values of type `B` into values of type `A`.
 These contracts are currently called "normalizing contracts" in the
-standard library. An example is `std.enum.TagOrString`. As pointed out
-in #2715, the problem is that normalizing contracts break
-commutativity of merge:
+standard library. An example is the `std.enum.TagOrString` contract in
+the previous section. As pointed out in #2715, the problem is that
+normalizing contracts break commutativity of merge:
 
 ```nickel
 nickel> let Schema1 = { protocol | std.enum.TagOrString | [| 'http |] }
@@ -249,7 +266,7 @@ User & { uid = 1000, extraGroups = ["wheel"] } & { extraGroups = ["audio"] }
 ```
 
 converts the two arrays to sets, then merges the sets by set union.
-However, under lazy propagation of contracts (see [RFC005][]),
+However, under lazy propagation of contracts (see [RFC005]),
 contracts are applied after the merge happens — too late. So the above
 fails with a merge error on lists.
 
@@ -270,11 +287,11 @@ A field's value is computed only when the field is forced:
 2. Apply the field's coercion to each remaining definition.
 3. Fold `(&)` over the coerced definitions.
 4. Apply the field’s contract annotations to the result, as specified
-   in [RFC005][].
+   in [RFC005].
 
-In practice, an implementation can avoid recomputation. It can skip
-coercing a definition that is already in the coercion’s image, and
-cache a field’s value per record. The meaning does not depend on
+In practice, an implementation can avoid recomputation. A coercion
+need not recompute a value already in its own image, and the result of
+applying a coercion can be cached. The meaning does not depend on
 either optimization.
 
 The [NixOS module system][nixos-modules], which also features
@@ -430,12 +447,12 @@ with compound keys, and fields in nested records as keys:
 ```
 
 With `coerce` metadata annotations, we address the strongest
-motivation for custom merge functions provided in [RFC001][], namely
+motivation for custom merge functions provided in [RFC001], namely
 merging arrays through some form of set union or list concatenation.
 It also provides enough to implement most of the NixOS module system
 in Nickel.
 
-Unlike in [RFC001][], merging is still driven by the shape of values
+Unlike in [RFC001], merging is still driven by the shape of values
 alone. So merging in a different semilattice of numbers like `max`, as
 in the `net.core.rmem_max` sysctl use case in the motivation, is not
 supported. We consider this use case rare enough to set it aside.
@@ -463,7 +480,7 @@ is morally a lawful function (a retraction). We could consider
 breaking them out into their own type of coercions, such that
 coercions and contracts never mix. We would allow coercions only in
 `coerce` metadata and contracts only in field contract annotations.
-This makes sense because as pointed out in [RFC005][], partial
+This makes sense because as pointed out in [RFC005], partial
 identities ought to be applied *after* all merges, to avoid breaking
 associativity. Coercions need to run *before* all merges, to avoid
 breaking commutativity. Mixing both contract characteristics is
@@ -493,7 +510,7 @@ However, doing so would have these downsides:
 
 ### Custom merge functions
 
-Custom merge functions, as envisioned in [RFC001][], are a more
+Custom merge functions, as envisioned in [RFC001], are a more
 general solution than adding the `coerce` keyword. With custom merge
 functions, the user can choose the semantics of the merge operator
 `(&)` as the join of any semilattice. For example, numbers under `max`
@@ -560,7 +577,7 @@ An alternative to providing a key function at set construction (to
 (to `std.set.to_array`). Serialization would need to provide a key
 function, which could be fixed. Without a key function, set union
 would be delayed, until such time that one is provided. In this sense,
-sets would be similar to Bazel's [depsets][], with the main difference
+sets would be similar to Bazel's [depsets], with the main difference
 being that where in Bazel the order of construction of a depset
 through successive unions can be observed in the result, we ask the
 user to pick a canonical order by providing a key function.
