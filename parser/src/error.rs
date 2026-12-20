@@ -142,11 +142,6 @@ pub enum ParseError {
         /// The reason that interpretation as a record type failed.
         cause: InvalidRecordTypeError,
     },
-    /// A recursive let pattern was encountered. They are not currently supported because we
-    /// decided it was too involved to implement them.
-    RecursiveLetPattern(RawSpan),
-    /// Let blocks can currently only contain plain bindings, not pattern bindings.
-    PatternInLetBlock(RawSpan),
     /// A type variable is used in ways that imply it has multiple different kinds.
     ///
     /// This can happen in several situations, for example:
@@ -395,20 +390,8 @@ impl ParseErrors {
         ParseErrors { errors }
     }
 
-    pub fn errors(self) -> Option<Vec<ParseError>> {
-        if self.errors.is_empty() {
-            None
-        } else {
-            Some(self.errors)
-        }
-    }
-
     pub fn no_errors(&self) -> bool {
         self.errors.is_empty()
-    }
-
-    pub const fn none() -> ParseErrors {
-        ParseErrors { errors: Vec::new() }
     }
 
     pub(crate) fn from_recoverable(

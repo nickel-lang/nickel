@@ -90,11 +90,6 @@ impl AstAlloc {
         }
     }
 
-    /// Return the current number of allocated bytes.
-    pub fn allocated_bytes(&self) -> usize {
-        self.generic_arena.allocated_bytes() + self.number_arena.len() + self.error_arena.len()
-    }
-
     /// Allocates an AST component in the arena.
     ///
     /// [Self] never guarantees that all destructors are going to be run when using such a generic
@@ -173,13 +168,6 @@ impl AstAlloc {
     {
         Node::Fun {
             args: self.generic_arena.alloc_slice_fill_iter(args),
-            body: self.generic_arena.alloc(body),
-        }
-    }
-
-    pub fn unary_fun<'ast>(&'ast self, arg: Pattern<'ast>, body: Ast<'ast>) -> Node<'ast> {
-        Node::Fun {
-            args: self.alloc_singleton(arg),
             body: self.generic_arena.alloc(body),
         }
     }
@@ -333,51 +321,6 @@ impl AstAlloc {
 
     pub fn parse_error(&self, error: ParseError) -> Node<'_> {
         Node::ParseError(self.error_arena.alloc(error))
-    }
-
-    pub fn record_pattern<'ast, I>(
-        &'ast self,
-        patterns: I,
-        tail: TailPattern,
-        pos: TermPos,
-    ) -> &'ast RecordPattern<'ast>
-    where
-        I: IntoIterator<Item = FieldPattern<'ast>>,
-        I::IntoIter: ExactSizeIterator,
-    {
-        self.generic_arena.alloc(RecordPattern {
-            patterns: self.generic_arena.alloc_slice_fill_iter(patterns),
-            tail,
-            pos,
-        })
-    }
-
-    pub fn array_pattern<'ast, I>(
-        &'ast self,
-        patterns: I,
-        tail: TailPattern,
-        pos: TermPos,
-    ) -> &'ast ArrayPattern<'ast>
-    where
-        I: IntoIterator<Item = Pattern<'ast>>,
-        I::IntoIter: ExactSizeIterator,
-    {
-        self.generic_arena.alloc(ArrayPattern {
-            patterns: self.generic_arena.alloc_slice_fill_iter(patterns),
-            tail,
-            pos,
-        })
-    }
-
-    pub fn or_pattern<'ast, I>(&'ast self, patterns: I, pos: TermPos) -> &'ast OrPattern<'ast>
-    where
-        I: IntoIterator<Item = Pattern<'ast>>,
-        I::IntoIter: ExactSizeIterator,
-    {
-        self.generic_arena.alloc(OrPattern {
-            patterns: self.generic_arena.alloc_slice_fill_iter(patterns),
-            pos,
-        })
     }
 }
 

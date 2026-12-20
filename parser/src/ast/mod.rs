@@ -40,7 +40,6 @@ pub use crate::number::Number;
 
 pub mod alloc;
 pub mod builder;
-pub mod combine;
 pub mod pattern;
 pub mod pretty;
 pub mod primop;
@@ -568,19 +567,6 @@ pub struct Annotation<'ast> {
 }
 
 impl Annotation<'_> {
-    /// Returns a string representation of the contracts (without the static type annotation) as a
-    /// comma-separated list.
-    pub fn contracts_to_string(&self) -> Option<String> {
-        todo!("requires pretty printing first")
-        //(!self.contracts.is_empty()).then(|| {
-        //    self.contracts
-        //        .iter()
-        //        .map(|typ| format!("{typ}"))
-        //        .collect::<Vec<_>>()
-        //        .join(",")
-        //})
-    }
-
     /// Returns `true` if this annotation is empty, i.e. hold neither a type annotation nor
     /// contracts annotations.
     pub fn is_empty(&self) -> bool {
