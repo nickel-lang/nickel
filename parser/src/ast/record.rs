@@ -188,14 +188,6 @@ impl<'ast> Record<'ast> {
         Record { open: true, ..self }
     }
 
-    /// Returns the top-level dynamically defined fields of this record.
-    pub fn toplvl_dyn_fields(&self) -> Vec<&Ast<'ast>> {
-        self.field_defs
-            .iter()
-            .filter_map(|field| field.path.first()?.try_as_dyn_expr())
-            .collect()
-    }
-
     /// Returns all the pieces that define the field with the given identifier. This requires to
     /// make a linear search over this record.
     pub fn defs_of(&self, ident: Ident) -> impl Iterator<Item = &'ast FieldDef<'ast>> {
