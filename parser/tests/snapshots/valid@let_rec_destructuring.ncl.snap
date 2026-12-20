@@ -1,0 +1,133 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/let_rec_destructuring.ncl
+---
+## Value
+
+Ast {
+    node: Let {
+        bindings: [
+            LetBinding {
+                pattern: Pattern {
+                    data: Record(
+                        RecordPattern {
+                            patterns: [
+                                FieldPattern {
+                                    matched_id: LocIdent {
+                                        ident: `x`,
+                                        pos: Original(
+                                            10..11
+                                        )
+                                    },
+                                    annotation: Annotation {
+                                        typ: None,
+                                        contracts: []
+                                    },
+                                    default: None,
+                                    pattern: Pattern {
+                                        data: Any(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    10..11
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            10..11
+                                        )
+                                    },
+                                    pos: Original(
+                                        10..11
+                                    )
+                                }
+                            ],
+                            tail: Empty,
+                            pos: Original(
+                                8..13
+                            )
+                        }
+                    ),
+                    alias: None,
+                    pos: Original(
+                        8..13
+                    )
+                },
+                metadata: LetMetadata {
+                    doc: None,
+                    annotation: Annotation {
+                        typ: None,
+                        contracts: []
+                    }
+                },
+                value: Ast {
+                    node: Record(
+                        Record {
+                            includes: [],
+                            field_defs: [
+                                FieldDef {
+                                    path: [
+                                        Ident(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    18..19
+                                                )
+                                            }
+                                        )
+                                    ],
+                                    metadata: FieldMetadata {
+                                        doc: None,
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        opt: false,
+                                        not_exported: false,
+                                        priority: Neutral
+                                    },
+                                    value: Some(
+                                        Ast {
+                                            node: Number(
+                                                1
+                                            ),
+                                            pos: Original(
+                                                22..23
+                                            )
+                                        }
+                                    ),
+                                    pos: Original(
+                                        18..23
+                                    )
+                                }
+                            ],
+                            open: false
+                        }
+                    ),
+                    pos: Original(
+                        16..25
+                    )
+                }
+            }
+        ],
+        body: Ast {
+            node: Var(
+                LocIdent {
+                    ident: `x`,
+                    pos: Original(
+                        29..30
+                    )
+                }
+            ),
+            pos: Original(
+                29..30
+            )
+        },
+        rec: true
+    },
+    pos: Original(
+        0..30
+    )
+}

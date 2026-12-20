@@ -1,0 +1,634 @@
+# Terms, one per line. These cover corner cases of the grammar: both parsers must agree on whether
+# each input is valid and, if it is, on the resulting AST (positions included).
+
+# Prefix operators
+- - 1
+--1
+-1
+- 1
+!!true
+!-1
+-!x
+! x && y
+!x == y
+- x * y
+- x.y
+-x y
+f -1
+f - 1
+a + -b
+a + !b
+a * - b
+!a + b
+- a + b
+a - - b
+x |> f |> g
+!x |> f
+
+# Infix operators: precedence and associativity
+a ++ b @ c
+a @ b ++ c
+a * b / c % d
+a + b * c - d
+a & b |> c & d
+a < b <= c > d >= e
+a == b != c == d
+a && b || c && d
+a || b && c
+a == b && c != d || !e
+a -> b -> c
+a -> b || c
+a || b -> c
+(a -> b) -> c
+a -> (b -> c)
+Number -> Array Number -> {_ : String}
+a == b -> c
+x | a -> b
+x : a -> b | c
+
+# Curried operators
+(+)
+(-)
+(!)
+(.)
+(|>)
+(!=)
+(&&)
+(||)
+(&)
+(++)
+(@)
+(*)
+(/)
+(%)
+(<)
+(<=)
+(>)
+(>=)
+(==)
+(- 1)
+(! x)
+(+) 1 2
+(.) r "a"
+( + )
+(->)
+
+# Applications and atoms
+f x y z
+f (g x) y
+f x.y z
+'Foo x
+'Foo x y
+'Foo
+'Foo.bar
+'"foo bar"
+'"foo bar" x
+'Foo 'Bar
+f 'Foo
+x.1
+x.y.z
+x."y".z
+x."%{y}".z
+x.%{y}
+{a = 1}.a
+[1, 2].a
+(f x).y
+r.default
+r.doc.optional.priority.force.not_exported
+r.or.as.include
+f or as include
+match {} x
+match { x => x } y
+%typeof% x y
+%typeof% (x y)
+%array/map% f xs
+%string/replace% a b c
+%string/replace% a b c d
+%record/seal_tail% a b c d
+%record/seal_tail% a b c
+%enum/embed% foo x
+%enum/embed% 'foo x
+%eval_nix% x
+%rec_force% x
+%rec_default% x
+%contract/apply% c l v
+%seal% k l x
+%unknown_primop% x
+%typeof%
+Array Number
+Array (Array Number)
+Array Number x
+Array
+f Array
+Array x.y
+Dyn
+Number String
+_
+[| |]
+[| 'a, 'b |]
+[| 'a, 'b, |]
+[| 'a Number, 'b {x : String} |]
+[| 'a; r |]
+[| ; r |]
+[| 'a, ; r |]
+[| 'a Number String |]
+[| 'a x.y |]
+{_ : Number}
+{_ | Number}
+{_ : Number | String}
+{_ | Number | String}
+{_ = 1}
+{_}
+{_ : forall a. a -> a}
+{_ | forall a. a -> a}
+null
+true false
+[]
+[1]
+[1,]
+[1,,2]
+[,]
+()
+(1)
+((1))
+(1, 2)
+
+# Strings
+""
+"abc"
+"a%{b}c"
+"%{a}%{b}"
+"a\nb\"c"
+"\u{1F600}"
+"%{ {a = 1} }"
+"%{"%{x}"}"
+m%"abc"%
+m%"%{a}"%
+m%%"%%{a}%{b}"%%
+m%"
+  foo
+  bar
+"%
+m%"  %{x}  "%
+nix-s%"abc"%
+nix-s%"a%{b}c"%
+foo-s%"%{x}"%
+"unclosed
+"%{x"
+"%{}"
+
+# Records
+{}
+{a}
+{a,}
+{a = 1}
+{a = 1,}
+{a = 1, b = 2}
+{a.b.c = 1}
+{"a b" = 1}
+{"a%{x}" = 1}
+{a."b".c = 1}
+{"%{a}".b = 1}
+{a | Number}
+{a : Number}
+{a | Number = 1}
+{a : Number = 1}
+{a | default = 1}
+{a | force = 1}
+{a | priority 1 = 1}
+{a | priority -1 = 1}
+{a | priority - 1 = 1}
+{a | priority 1.5 = 1}
+{a | priority x = 1}
+{a | optional}
+{a | not_exported = 1}
+{a | doc "foo" = 1}
+{a | doc m%"foo"% = 1}
+{a | doc "%{x}" = 1}
+{a | doc nix-s%"x"% = 1}
+{a | Number | String | default | doc "x" = 1}
+{a | doc "x" | doc "y" = 1}
+{a : Number : String = 1}
+{a = 1, a = 2}
+{a.b = 1, a.c = 2}
+{..}
+{a, ..}
+{a = 1, ..}
+{.., a}
+{.., }
+{a, .., b}
+{a ..}
+{; r}
+{a : Number; r}
+{a : Number; Dyn}
+{a : Number, ; r}
+{a, .. ; r}
+{.. ; r}
+{a, ; r}
+{a : Number; r, }
+{a : Number; 'r}
+{a : forall b. b -> b}
+{a : forall b. b -> b; r}
+{doc = 1, default = 2, force = 3, priority = 4, optional = 5, not_exported = 6}
+{or = 1, as = 2, include = 3}
+{include}
+{include = 1}
+{include a}
+{include a, include b}
+{include a, a = 1}
+{a = 1, include a}
+{include a, include a}
+{include [a, b]}
+{include [a, b,]}
+{include []}
+{include [a, a]}
+{include [a], include a}
+{include a | Number}
+{include a | default}
+{include a | Number = 1}
+{include a.b = 1}
+{include a.b}
+{include doc}
+{include "a"}
+{include [doc, default]}
+{include [ "a" ]}
+{include include}
+{include include = 1}
+{include | Number}
+{a = 1 b = 2}
+{a = }
+{= 1}
+{a.= 1}
+{a = 1}.a.b
+{a = 1} & {b = 2}
+{a : String}
+{a | String}
+{a : String = "x"}
+{a : String, b | Number}
+{a, b : String}
+{a.b : String}
+{"a" : String}
+{a : String, ..}
+{a : forall a. a; r}
+{a : x}
+{a : x | Number}
+
+# Let-bindings
+let x = 1 in x
+let x = 1, in x
+let x = 1, y = 2 in x
+let x = 1, y = 2, in x
+let x = 1,, y = 2 in x
+let , x = 1 in x
+let rec x = 1 in x
+let rec x = 1, y = 2 in x
+let x : Number = 1 in x
+let x | Number = 1 in x
+let x | doc "foo" = 1 in x
+let x | doc "foo" | Number : Number = 1 in x
+let x | default = 1 in x
+let x | optional = 1 in x
+let x | priority 1 = 1 in x
+let {x, y} = r in x
+let {x = {y}} = r in y
+let [x, y] = a in x
+let 'Foo x = e in x
+let x @ {y} = r in y
+let rec {x} = 1 in x
+let (x) = 1 in x
+let x = 1, x = 2 in x
+let rec x = 1, x = 2 in x
+let x = 1 in let y = 2 in x + y
+let x = 1 in
+let x in x
+let x = in x
+let = 1 in x
+let x = 1
+let x = 1 in x | Number
+let x = (1 | Number) in x
+let f = fun x => x in f 1
+let x : forall a. a -> a = fun x => x in x
+let x : a -> a = fun x => x in x
+let x | {_ : a} = 1 in x
+let x | {_ | a} = 1 in x
+let x : {_ | a} = 1 in x
+let 1 = 1 in x
+let _ = 1 in 2
+let x | Number | Number = 1 in x
+
+# Functions
+fun x => x
+fun x y => x
+fun => x
+fun x =>
+fun (x) => x
+fun x @ y => x
+fun {x} => x
+fun {x, ..} => x
+fun {x, ..r} => x
+fun [x, ..] => x
+fun [x, ..r] => x
+fun 'Foo => 1
+fun 'Foo 'Bar => 1
+fun ('Foo x) => x
+fun ('Foo x) 'Bar => x
+fun 'Foo as => 1
+fun x or y => or
+fun (x or y) => x
+fun ('Foo or 'Bar) => 1
+fun 'Foo or => 1
+fun _ => 1
+fun 1 => 1
+fun "a" => 1
+fun null => 1
+fun true => 1
+fun -1 => 1
+fun as include => as
+fun x @ 'Foo => x
+fun x @ ('Foo x) => x
+fun x @ (y or z) => x
+fun (x @ 'Foo y) => x
+fun ('Foo) => 1
+fun (('Foo x)) => 1
+fun ((x or y)) => 1
+fun x => y | Number
+fun x => fun y => x
+
+# Conditionals and imports
+if x then y else z
+if x then y else z | Number
+if x then y
+if x then if y then z else w else v
+if x then y else if z then w else v
+f (if x then y else z)
+f if x then y else z
+import "foo.ncl"
+import "foo.ncl" as 'Json
+import "foo.ncl" as 'Unknown
+import "foo.ncl" as "Json"
+import "foo"
+import "foo.json"
+import "foo.%{x}"
+import m%"foo"%
+import foo
+import as
+import "x" y
+(import "x").foo
+(import "x") y
+import foo.bar
+import "foo.ncl" as 'Json x
+
+# Annotations
+x | Number
+x : Number
+x | Number | String
+x : Number | String
+x | Number : String
+x | forall a. a -> a
+x : forall a. a -> a
+x | fun y => y
+x | let y = 1 in y
+x | (fun y => y)
+x | a | b
+x | {_ : a}
+(x | Number) | String
+x | Number -> Number
+x | doc "foo"
+x | default
+x | optional
+x | priority 1
+x | Array Number
+x | 'Foo
+x | [| 'Foo |]
+x | {a : Number}
+x | {a | Number}
+x | {a : Number; r}
+x | f x
+x |
+x :
+x : forall a. Dyn
+x : forall a b. a -> b
+x : forall a. forall b. a -> b
+x : forall a. {a : a}
+x : forall r. {a : Number; r}
+x : forall r. [| 'a; r |]
+x : forall a. {_ : a}
+x : forall a. {_ | a}
+x : forall a. a | Number
+forall a. a | C
+forall a. a
+forall a. a -> a
+forall. a
+forall a b c. a
+forall a b. a b
+x : forall r. {a : Number; r} -> [| 'b; r |]
+x : _
+x : Array _
+x : _ -> _
+x : {a : _}
+x : forall a. a -> {_ : a}
+
+# Match expressions and patterns
+match {}
+match { x => x }
+match { x => x, }
+match { x => x,, }
+match { , x => x }
+match { x => x y => y }
+match { 'A => 1, 'B => 2 }
+match { 'A x => x }
+match { 'A 'B => 1 }
+match { 'A ('B x) => x }
+match { 'A 'B x => x }
+match { ('A x) => x }
+match { ('A) => 1 }
+match { (x) => 1 }
+match { (('A x)) => 1 }
+match { 'A or => 1 }
+match { 'A or 'B => 1 }
+match { 'A or 'B or 'C => 1 }
+match { 'A or 'B or => 1 }
+match { 'A or or 'B => 1 }
+match { 'A or or => 1 }
+match { 'A or @ x => 1 }
+match { 'A or @ x or y => 1 }
+match { 'A as => 1 }
+match { 'A as @ x => 1 }
+match { 'A include @ x => 1 }
+match { 'A include => 1 }
+match { 'A x or 'B y => 1 }
+match { 'A x or 'B => 1 }
+match { 'A or 'B x => 1 }
+match { ('A or 'B) => 1 }
+match { ('A or 'B) or 'C => 1 }
+match { 'A or ('B or 'C) => 1 }
+match { x or y => 1 }
+match { x or => 1 }
+match { x or y or z => 1 }
+match { x @ y => 1 }
+match { x @ y or z => 1 }
+match { y or x @ z => 1 }
+match { y or x @ z or w => 1 }
+match { y or x @ 'A z => 1 }
+match { y or x @ 'A or => 1 }
+match { y or x @ 'A or z => 1 }
+match { y or x @ (z or w) => 1 }
+match { x @ 'A y or z => 1 }
+match { x @ 'A or 'B => 1 }
+match { x @ y @ z => 1 }
+match { {a} or {b} => 1 }
+match { [a] or [b] => 1 }
+match { 1 or 2 => 1 }
+match { -1 or - 2 => 1 }
+match { "a" or "b" => 1 }
+match { null or true or false => 1 }
+match { _ or x => 1 }
+match { 'A or _ => 1 }
+match { 'A or 1 => 1 }
+match { 'A or -1 => 1 }
+match { 'A or "s" => 1 }
+match { 'A or [x] => 1 }
+match { 'A or {x} => 1 }
+match { 'A or (x or y) => 1 }
+match { 'A or as => 1 }
+match { 'A or include => 1 }
+match { 'A or 'B or as => 1 }
+match { 'A 1 => 1 }
+match { 'A -1 => 1 }
+match { 'A "s" => 1 }
+match { 'A null => 1 }
+match { 'A true => 1 }
+match { 'A _ => 1 }
+match { 'A [x] => 1 }
+match { 'A {x} => 1 }
+match { 'A (x or y) => 1 }
+match { 'A x @ y => 1 }
+match { 'A x @ 'B => 1 }
+match { 'A x @ ('B y) => 1 }
+match { 'A x @ 'B y => 1 }
+match { '"a b" x => 1 }
+match { '"a b" or '"c" => 1 }
+match { x if x > 0 => 1 }
+match { x if x => 1, _ => 2 }
+match { 'A x if x => 1 }
+match { x or y if x => 1 }
+match { x if => 1 }
+match { x => }
+match { => 1 }
+match { x }
+match x
+match { {x, y} => 1 }
+match { {x, y,} => 1 }
+match { {x, ..} => 1 }
+match { {x, ..r} => 1 }
+match { {..r} => 1 }
+match { {..} => 1 }
+match { {.., x} => 1 }
+match { {x, ..,} => 1 }
+match { {x = y} => 1 }
+match { {x = 'A y} => 1 }
+match { {x = 'A or 'B} => 1 }
+match { {x = 'A or} => 1 }
+match { {x = y or z} => 1 }
+match { {x | Number} => 1 }
+match { {x : Number} => 1 }
+match { {x | Number = y} => 1 }
+match { {x ? 1} => 1 }
+match { {x ? 1 = y} => 1 }
+match { {x | Number ? 1 = y} => 1 }
+match { {x ? 1 | Number} => 1 }
+match { {x | doc "foo"} => 1 }
+match { {x | default} => 1 }
+match { {x, x} => 1 }
+match { {x = a, x = b} => 1 }
+match { {x = a, y = a} => 1 }
+match { {x, ..x} => 1 }
+match { {x = {y}, y} => 1 }
+match { {or, as, include} => 1 }
+match { {"a"} => 1 }
+match { {x.y} => 1 }
+match { [] => 1 }
+match { [x] => 1 }
+match { [x,] => 1 }
+match { [x, y] => 1 }
+match { [x, ..] => 1 }
+match { [x, ..r] => 1 }
+match { [..r] => 1 }
+match { [..] => 1 }
+match { [.., x] => 1 }
+match { [x, ..,] => 1 }
+match { [x, x] => 1 }
+match { [x or y] => 1 }
+match { ['A x, 'B or 'C] => 1 }
+match { [..or] => 1 }
+match { {x, ..or} => 1 }
+match { 1.5 => 1 }
+match { 0x1F => 1 }
+match { -0x1F => 1 }
+match { m%"a"% => 1 }
+match { "%{x}" => 1 }
+match { 'A, 'B => 1 }
+
+# Uniterm conversions
+{a : Number} -> {b : String}
+{a = 1} -> Number
+{a : Number} x
+{a : Number}.a
+{a : x} 1
+{a | x} 1
+{_ : Number} x
+[| 'a |] x
+Number x
+Dyn.foo
+{a : Number; r} & {}
+{a = 1; r}
+{a; r}
+{a : Number = 1; r}
+{a : Number | String; r}
+{a | doc "x" : Number; r}
+{"a b" : Number; r}
+{a.b : Number; r}
+{"%{x}" : Number}
+{a : Number, a : String}
+{a : Number, a = 1}
+x : {a : Number, a : String}
+forall a. {a : Number, a : String}
+forall a. a b
+forall a. Array a
+forall a. a.b
+forall r. {; r}
+forall r. {a : Number; r}
+forall r. [| ; r |]
+forall r. {a : Number; r} -> [| ; r |]
+forall a. {_ : {a : a}}
+forall a r. {a : a; r} -> [| 'a a; r |]
+forall a. a -> forall b. b -> a
+forall a. (forall b. b) -> a
+x : forall a. Array (forall b. b -> a)
+x : forall a. { f : a -> a }
+x : forall r. {f : {; r} -> Number}
+x : forall r. {f : [| ; r |] -> Number}
+forall a. {a : Number; a}
+forall a. [| ; a |] -> {; a}
+forall a. a -> [| ; a |]
+
+# Numbers
+1
+1.5
+1e10
+1.5e-10
+0x1F
+0o17
+0b101
+1_000
+0x
+1.
+.5
+-0
+- 0x1
+
+# Comments and whitespace
+1 # comment
+# comment
+	1
+1

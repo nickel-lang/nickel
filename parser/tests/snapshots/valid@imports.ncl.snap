@@ -1,0 +1,59 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/imports.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: Import(
+                    Path {
+                        path: "file.ncl",
+                        format: Nickel
+                    }
+                ),
+                pos: Original(
+                    4..21
+                )
+            },
+            Ast {
+                node: Import(
+                    Path {
+                        path: "data.json",
+                        format: Json
+                    }
+                ),
+                pos: Original(
+                    25..43
+                )
+            },
+            Ast {
+                node: Import(
+                    Path {
+                        path: "raw.txt",
+                        format: Text
+                    }
+                ),
+                pos: Original(
+                    47..72
+                )
+            },
+            Ast {
+                node: Import(
+                    Package {
+                        id: `some_package`
+                    }
+                ),
+                pos: Original(
+                    76..95
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..98
+    )
+}

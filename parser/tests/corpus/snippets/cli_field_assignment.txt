@@ -1,0 +1,19 @@
+# Field assignments on the command line.
+foo=1
+foo.bar=1 + 1
+foo."bar baz"=true
+foo = 1
+foo=
+=1
+foo
+foo=1=2
+foo.%{x}=1
+foo="%{x}"
+foo=let x = 1 in x
+foo=x | Number
+foo=fun x => x
+doc=1
+or.as=1
+foo=[1, 2]
+foo={a = 1}
+foo=1 # comment

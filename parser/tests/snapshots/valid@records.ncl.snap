@@ -1,0 +1,631 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/records.ncl
+---
+## Value
+
+Ast {
+    node: Record(
+        Record {
+            includes: [
+                Include {
+                    ident: LocIdent {
+                        ident: `j`,
+                        pos: Original(
+                            285..286
+                        )
+                    },
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    }
+                },
+                Include {
+                    ident: LocIdent {
+                        ident: `k`,
+                        pos: Original(
+                            298..299
+                        )
+                    },
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: [
+                                Type {
+                                    typ: Number,
+                                    pos: Original(
+                                        302..308
+                                    )
+                                }
+                            ]
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    }
+                },
+                Include {
+                    ident: LocIdent {
+                        ident: `l`,
+                        pos: Original(
+                            321..322
+                        )
+                    },
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    }
+                },
+                Include {
+                    ident: LocIdent {
+                        ident: `m`,
+                        pos: Original(
+                            324..325
+                        )
+                    },
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    }
+                }
+            ],
+            field_defs: [
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `a`,
+                                pos: Original(
+                                    4..5
+                                )
+                            }
+                        ),
+                        Ident(
+                            LocIdent {
+                                ident: `b`,
+                                pos: Original(
+                                    6..7
+                                )
+                            }
+                        ),
+                        Ident(
+                            LocIdent {
+                                ident: `c d`,
+                                pos: Original(
+                                    8..13
+                                )
+                            }
+                        ),
+                        Ident(
+                            LocIdent {
+                                ident: `e`,
+                                pos: Original(
+                                    14..15
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                1
+                            ),
+                            pos: Original(
+                                18..19
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        4..19
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Expr(
+                            Ast {
+                                node: StringChunks(
+                                    [
+                                        Expr(
+                                            Ast {
+                                                node: Var(
+                                                    LocIdent {
+                                                        ident: `dynamic`,
+                                                        pos: Original(
+                                                            26..33
+                                                        )
+                                                    }
+                                                ),
+                                                pos: Original(
+                                                    26..33
+                                                )
+                                            },
+                                            0
+                                        )
+                                    ]
+                                ),
+                                pos: Original(
+                                    23..35
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                2
+                            ),
+                            pos: Original(
+                                38..39
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        23..39
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Expr(
+                            Ast {
+                                node: StringChunks(
+                                    [
+                                        Expr(
+                                            Ast {
+                                                node: Var(
+                                                    LocIdent {
+                                                        ident: `dynamic`,
+                                                        pos: Original(
+                                                            46..53
+                                                        )
+                                                    }
+                                                ),
+                                                pos: Original(
+                                                    46..53
+                                                )
+                                            },
+                                            0
+                                        )
+                                    ]
+                                ),
+                                pos: Original(
+                                    43..55
+                                )
+                            }
+                        ),
+                        Ident(
+                            LocIdent {
+                                ident: `nested`,
+                                pos: Original(
+                                    56..62
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                3
+                            ),
+                            pos: Original(
+                                65..66
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        43..66
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `f`,
+                                pos: Original(
+                                    70..71
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: [
+                                Type {
+                                    typ: Number,
+                                    pos: Original(
+                                        74..80
+                                    )
+                                }
+                            ]
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Bottom
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                4
+                            ),
+                            pos: Original(
+                                93..94
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        70..94
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `g`,
+                                pos: Original(
+                                    98..99
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: Some(
+                            "documented"
+                        ),
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: [
+                                Type {
+                                    typ: String,
+                                    pos: Original(
+                                        102..108
+                                    )
+                                }
+                            ]
+                        },
+                        opt: true,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: None,
+                    pos: Original(
+                        98..138
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `h`,
+                                pos: Original(
+                                    142..143
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Top
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                5
+                            ),
+                            pos: Original(
+                                169..170
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        142..170
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `i`,
+                                pos: Original(
+                                    174..175
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: true,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                6
+                            ),
+                            pos: Original(
+                                193..194
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        174..194
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `doc`,
+                                pos: Original(
+                                    242..245
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                7
+                            ),
+                            pos: Original(
+                                248..249
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        242..249
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `default`,
+                                pos: Original(
+                                    253..260
+                                )
+                            }
+                        ),
+                        Ident(
+                            LocIdent {
+                                ident: `priority`,
+                                pos: Original(
+                                    261..269
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                8
+                            ),
+                            pos: Original(
+                                272..273
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        253..273
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `n`,
+                                pos: Original(
+                                    330..331
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Record(
+                                Record {
+                                    includes: [],
+                                    field_defs: [],
+                                    open: true
+                                }
+                            ),
+                            pos: Original(
+                                334..340
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        330..340
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `o`,
+                                pos: Original(
+                                    344..345
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Record(
+                                Record {
+                                    includes: [],
+                                    field_defs: [
+                                        FieldDef {
+                                            path: [
+                                                Ident(
+                                                    LocIdent {
+                                                        ident: `p`,
+                                                        pos: Original(
+                                                            350..351
+                                                        )
+                                                    }
+                                                )
+                                            ],
+                                            metadata: FieldMetadata {
+                                                doc: None,
+                                                annotation: Annotation {
+                                                    typ: None,
+                                                    contracts: []
+                                                },
+                                                opt: false,
+                                                not_exported: false,
+                                                priority: Neutral
+                                            },
+                                            value: None,
+                                            pos: Original(
+                                                350..351
+                                            )
+                                        },
+                                        FieldDef {
+                                            path: [
+                                                Ident(
+                                                    LocIdent {
+                                                        ident: `q`,
+                                                        pos: Original(
+                                                            353..354
+                                                        )
+                                                    }
+                                                )
+                                            ],
+                                            metadata: FieldMetadata {
+                                                doc: None,
+                                                annotation: Annotation {
+                                                    typ: None,
+                                                    contracts: []
+                                                },
+                                                opt: false,
+                                                not_exported: false,
+                                                priority: Neutral
+                                            },
+                                            value: None,
+                                            pos: Original(
+                                                353..354
+                                            )
+                                        }
+                                    ],
+                                    open: true
+                                }
+                            ),
+                            pos: Original(
+                                348..360
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        344..360
+                    )
+                }
+            ],
+            open: false
+        }
+    ),
+    pos: Original(
+        0..363
+    )
+}
