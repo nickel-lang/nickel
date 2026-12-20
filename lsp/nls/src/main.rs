@@ -22,7 +22,6 @@ mod error;
 mod field_walker;
 mod files;
 mod identifier;
-mod incomplete;
 mod position;
 mod requests;
 mod server;

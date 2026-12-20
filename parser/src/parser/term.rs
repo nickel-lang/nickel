@@ -403,10 +403,15 @@ impl<'ast> Parser<'_, 'ast, '_> {
         Ok(atom)
     }
 
+    // test_err recover_missing_field_access
+    // let r = { a = 1 } in r. + 1
+
     /// `field_access = "." (extended_ident | string)`
     ///
-    /// Returns the access to the field of `record`.
+    /// Returns the access to the field of `record`. If the field is missing, this is a dynamic
+    /// access, whose field is an error node.
     fn field_access(&mut self, record: Ast<'ast>) -> ParseResult<Node<'ast>> {
+        let dot_start = self.start();
         self.bump(T![.]);
 
         Ok(if self.at(EXTENDED_IDENT) {
@@ -417,7 +422,8 @@ impl<'ast> Parser<'_, 'ast, '_> {
             let field = self.string()?;
             mk_access(self.alloc, field, record)
         } else {
-            return Err(self.unexpected());
+            let field = self.report_missing_field(dot_start);
+            self.alloc.prim_op(PrimOp::RecordGet, [field, record])
         })
     }
 

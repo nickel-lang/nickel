@@ -1,0 +1,7 @@
+---
+source: lsp/nls/tests/main.rs
+expression: output
+---
+[host (String), port (Number)]
+
+[2:19-2:20: "unexpected token", 2:19-2:20: "expected identifier or string", 3:47-3:48: "unexpected token", 3:47-3:48: "expected identifier or string"]

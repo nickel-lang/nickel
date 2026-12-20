@@ -2,7 +2,13 @@ use log::debug;
 use lsp_server::{RequestId, Response, ResponseError};
 use lsp_types::{CompletionItemKind, CompletionParams};
 use nickel_lang_core::{
-    ast::{Ast, Import, Node, pretty::Allocator, primop::PrimOp, record::FieldMetadata, typ::Type},
+    ast::{
+        Ast, Import, Node,
+        pretty::Allocator,
+        primop::PrimOp,
+        record::{FieldMetadata, FieldPathElem},
+        typ::Type,
+    },
     cache::{self, InputFormat},
     combine::Combine,
     identifier::Ident,
@@ -21,8 +27,8 @@ use std::{
 };
 
 use crate::{
+    analysis::Analysis,
     field_walker::{FieldResolver, Record},
-    incomplete,
     server::Server,
     world::World,
 };
@@ -81,60 +87,6 @@ fn extract_static_path<'ast>(mut ast: &'ast Ast<'ast>) -> (&'ast Ast<'ast>, Vec<
             path.reverse();
             return (ast, path);
         }
-    }
-}
-
-/// Given that the term under the cursor is a parse error, this function tries to reparse a
-/// sub-expression of the input preceding the cursor.
-///
-/// We assume that the AST at the cursor is a parse error. This function doesn't verify this again
-/// (although nothing bad will follow if this isn't the case, it's just useless work).
-///
-/// Since we need to take the analysis mutably, we don't return the newly parsed AST: such an
-/// interface would be unusable for the caller, as it would keep a mutable borrow to the analysis
-/// (and in practice to the analysis registry, to the world and to the server). Instead, we add the
-/// new AST to the usage table and store it in a special field of the analysis. The caller can then
-/// call `[crate::analysis::Analysis::last_reparsed_ast] to get a fresh immutable borrow to the new
-/// AST.
-///
-/// This function starts by clearing `last_reparsed_ast` on the target analysis, such that
-/// [crate::analysis::Analysis::last_reparsed_ast] will return `Some(ast)` if and only if there was
-/// a sub-expression that was successfully reparsed to `ast`, and `None` otherwise, independently of
-/// its previous value.
-///
-/// # Parameters
-///
-/// - `world`: the world.
-/// - `fixed_cursor`: the position that, when looked into the position table, points to the parse
-///   error. It points to `cursor.index` if the latter is `0`, or to `cursor.index - 1` otherwise.
-/// - `cursor`: the position of the cursor when the completion request was made.
-fn try_reparse_incomplete(world: &mut World, err_pos: RawPos, cursor: RawPos) {
-    let maybe_range_err = world
-        .analysis_reg
-        .modify(err_pos.src_id, |_, packed_analysis| {
-            packed_analysis.clear_last_reparsed_ast();
-
-            let range_err = packed_analysis
-                .analysis()
-                .position_lookup
-                .at(err_pos.index)?
-                .pos
-                .into_opt()?;
-
-            if cursor.index < range_err.start
-                || cursor.index > range_err.end
-                || cursor.src_id != range_err.src_id
-            {
-                return None;
-            }
-            Some(range_err)
-        });
-
-    if let Some(range_err) = maybe_range_err.flatten() {
-        let mut range = range_err;
-        range.end = cursor.index;
-
-        incomplete::parse_incomplete_path(world, range, range_err);
     }
 }
 
@@ -300,15 +252,59 @@ fn env_completion<'ast>(ast: &'ast Ast<'ast>, world: &'ast World) -> Vec<Complet
     .unwrap_or_default()
 }
 
-// Is `ast` a dynamic key of `parent`?
-//
-// If `ast` is a parse error, it will be a dynamic key of `parent` if it's in the syntactic
-// position of a field name.
-fn is_dynamic_key_of<'ast>(ast: &'ast Ast<'ast>, parent: &'ast Ast<'ast>) -> bool {
-    if let Node::Record(record) = &parent.node {
-        record.toplvl_dyn_fields().contains(&ast)
-    } else {
-        false
+/// Completion when the cursor is on a parse error node.
+///
+/// The parser represents incomplete field paths with an error node in place of the missing field
+/// name, spanning the `.` that precedes it. This node is:
+///
+/// - the field of a dynamic access, as in `foo.bar.<cursor>`, in which case we complete the fields
+///   of `foo.bar`;
+/// - the last element of the path of a field definition, as in `{ foo.bar.<cursor> }`, in which
+///   case we complete the fields at `foo.bar` in the record, as for `{ foo.bar.b<cursor> = 1 }`.
+///
+/// Otherwise, we complete with the identifiers in scope.
+fn parse_error_completion<'ast>(
+    err: &'ast Ast<'ast>,
+    analysis: &'ast Analysis<'ast>,
+    world: &'ast World,
+) -> Vec<CompletionItem<'ast>> {
+    match analysis.parent_lookup.parent(err).map(|parent| parent.ast) {
+        Some(Ast {
+            node:
+                Node::PrimOpApp {
+                    op: PrimOp::RecordGet,
+                    args: [field, record],
+                },
+            ..
+        }) if std::ptr::eq(field, err) => record_path_completion(record, world),
+        Some(
+            record @ Ast {
+                node: Node::Record(record_data),
+                ..
+            },
+        ) => {
+            let path_prefix = record_data.field_defs.iter().find_map(|field_def| {
+                let index = field_def.path.iter().position(
+                    |elem| matches!(elem, FieldPathElem::Expr(expr) if std::ptr::eq(expr, err)),
+                )?;
+
+                // If there is a dynamic field in the prefix, we can't say anything useful.
+                Some(
+                    field_def.path[..index]
+                        .iter()
+                        .map(|elem| Some(elem.try_as_ident()?.ident()))
+                        .collect::<Option<Vec<_>>>(),
+                )
+            });
+
+            match path_prefix {
+                Some(Some(path)) => field_completion(record, world, &path),
+                Some(None) => Vec::new(),
+                // The error isn't in a field path, but for example in a field value.
+                None => env_completion(err, world),
+            }
+        }
+        _ => env_completion(err, world),
     }
 }
 
@@ -370,53 +366,11 @@ pub fn handle_completion(
                 return Ok(());
             }
             Some(
-                orig_err @ Ast {
+                err @ Ast {
                     node: Node::ParseError(_),
                     pos: _,
                 },
-            ) => {
-                let parent = analysis.parent_lookup.parent(orig_err).map(|p| p.ast);
-                // This covers incomplete field definition, such as `{ foo.bar. }`. In that case, the
-                // parse error is considered a dynamic key of the parent record.
-                let is_dyn_key = parent.is_some_and(|p| is_dynamic_key_of(orig_err, p));
-                try_reparse_incomplete(&mut server.world, fixed_cursor, cursor);
-
-                let completed = server
-                    .world
-                    .analysis_reg
-                    .get(fixed_cursor.src_id)
-                    // unwrap(): we already fetched this analysis in the registry earlier, so it
-                    // must be there.
-                    .unwrap()
-                    .last_reparsed_ast();
-
-                if let Some(completed) = completed {
-                    if is_dyn_key {
-                        // We need to fetch the original parse error, since we need its parent.
-                        // unwrap(): we already found the parse error with a lookup, and reparsing
-                        // incomplete inputs doesn't modify the position lookup table.
-                        let orig_err = server.world.ast_at(fixed_cursor).unwrap().unwrap();
-                        let (completed, mut path) = extract_static_path(completed);
-
-                        if let Node::Var(id) = &completed.node {
-                            path.insert(0, id.ident());
-                            field_completion(orig_err, &server.world, &path)
-                        } else {
-                            record_path_completion(completed, &server.world)
-                        }
-                    } else {
-                        record_path_completion(completed, &server.world)
-                    }
-                } else {
-                    // Otherwise, we try environment completion with the original parse error. We
-                    // need to look it up again to avoid borrowing conflicts with the if-branch.
-                    server
-                        .world
-                        .ast_at(fixed_cursor)?
-                        .map(|orig_err| env_completion(orig_err, &server.world))
-                        .unwrap_or_default()
-                }
-            }
+            ) => parse_error_completion(err, analysis, &server.world),
             Some(
                 record @ Ast {
                     node: Node::Record(..),
