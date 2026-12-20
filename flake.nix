@@ -136,7 +136,7 @@
         fileset = pkgs.lib.fileset.unions [
           (craneLib.fileset.commonCargoSources ./.)
           (pkgs.lib.fileset.fileFilter
-            (file: builtins.any file.hasExt [ "lalrpop" "ncl" "txt" "snap" "scm" "md" "cc" "hh" ])
+            (file: builtins.any file.hasExt [ "ncl" "txt" "snap" "scm" "md" "cc" "hh" ])
             ./.)
           ./core/tests/integration/inputs/imports/imported
           ./cli/tests/integration/inputs
@@ -366,37 +366,7 @@
               '';
             };
 
-          # In addition to external dependencies, we build the lalrpop file in a
-          # separate derivation because it's expensive to build but needs to be
-          # rebuilt infrequently.
-          cargoArtifacts = craneLib.buildPackage {
-            inherit pname version;
-            pnameSuffix = "-parser-lalrpop";
-            src = craneLib.mkDummySrc {
-              inherit src;
-
-              # after stubbing out, reset things back just enough for lalrpop build
-              extraDummyScript = ''
-                mkdir -p $out/parser/src/
-                cp ${./parser/build.rs} $out/parser/build.rs
-                cp ${./parser/src/grammar.lalrpop} $out/parser/src/grammar.lalrpop
-              '' +
-              # package.build gets set to a dummy file. reset it to use local build.rs
-              # tomlq -i broken (https://github.com/kislyuk/yq/issues/130 not in nixpkgs yet)
-              ''
-                ${pkgs.yq}/bin/tomlq -t 'del(.package.build)' $out/parser/Cargo.toml > tmp
-                mv tmp $out/parser/Cargo.toml
-              '';
-            };
-
-            cargoArtifacts = cargoArtifactsDeps;
-            cargoExtraArgs = "--package nickel-lang-core";
-            # the point of this is to cache lalrpop compilation
-            doInstallCargoArtifacts = true;
-            # we need the target/ directory to be writable
-            installCargoArtifactsMode = "use-zstd";
-            CARGO_PROFILE = profile;
-          };
+          cargoArtifacts = cargoArtifactsDeps;
         in
         rec {
           inherit cargoArtifacts cargoArtifactsDeps;

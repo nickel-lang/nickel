@@ -56,12 +56,6 @@ impl<'ast> Type<'ast> {
     }
 }
 
-impl<'ast> TypeUnr<'ast> {
-    pub fn spanned(self, pos: TermPos) -> Type<'ast> {
-        Type { typ: self, pos }
-    }
-}
-
 impl<'ast> TraverseAlloc<'ast, Type<'ast>> for Type<'ast> {
     fn traverse<F, E>(
         self,

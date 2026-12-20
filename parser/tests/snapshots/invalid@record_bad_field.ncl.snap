@@ -3,7 +3,7 @@ source: parser/tests/fixtures.rs
 description: Term
 input_file: parser/resources/invalid/record_bad_field.ncl
 ---
-UnexpectedToken(98..99, ["\",\"", "\";\"", "\":\"", "\"=\"", "\".\"", "\"|\"", "\"}\""])
+UnexpectedToken(98..99, ["`,`", "`;`", "`:`", "`=`", "`.`", "`|`", "`}`"])
   |
 2 | { a = 1, b c d, e = 2 }
   |            ^

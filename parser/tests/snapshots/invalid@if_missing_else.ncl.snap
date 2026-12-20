@@ -3,7 +3,7 @@ source: parser/tests/fixtures.rs
 description: Term
 input_file: parser/resources/invalid/if_missing_else.ncl
 ---
-UnexpectedEOF(FileId(0), ["\"else\""])
+UnexpectedEOF(FileId(0), ["`else`"])
   |
 2 | 
   | ^

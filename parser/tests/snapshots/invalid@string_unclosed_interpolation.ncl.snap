@@ -3,7 +3,7 @@ source: parser/tests/fixtures.rs
 description: Term
 input_file: parser/resources/invalid/string_unclosed_interpolation.ncl
 ---
-UnexpectedEOF(FileId(0), ["\"str literal\"", "\"str esc char\"", "\"multstr literal\"", "\"%{\"", "\"multstr %{\"", "\"\\\"\"", "\"\\\"%\""])
+UnexpectedEOF(FileId(0), ["`\"`"])
   |
 2 | 
   | ^

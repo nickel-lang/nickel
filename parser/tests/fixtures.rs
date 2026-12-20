@@ -120,7 +120,6 @@ fn error_span(error: &ParseError) -> Option<RawSpan> {
         ParseError::DuplicateIdentInRecordPattern { ident, .. }
         | ParseError::DuplicateIdentInLetBlock { ident, .. } => ident.pos.into_opt(),
         ParseError::UnexpectedToken(span, _)
-        | ParseError::ExtraToken(span)
         | ParseError::UnmatchedCloseBrace(span)
         | ParseError::InvalidEscapeSequence(span)
         | ParseError::InvalidAsciiEscapeCode(span)

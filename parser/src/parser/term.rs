@@ -4,7 +4,7 @@
 use std::iter;
 
 use super::{
-    ExtendedTerm, ParseResult, Parser,
+    ParseResult, Parser,
     list::ListSpec,
     operator::{Assoc, CURRIED_OPERATOR, INFIX_OPERATOR, Infix, Prec, eta_expand_operator},
     primop::{PrimOpSyntax, primop_syntax},
@@ -15,6 +15,7 @@ use super::{
 };
 
 use crate::{
+    ExtendedTerm,
     ast::{Ast, LetBinding, MatchBranch, Node, Number, primop::PrimOp, typ::Type},
     error::ParseError,
     lexer::Token,

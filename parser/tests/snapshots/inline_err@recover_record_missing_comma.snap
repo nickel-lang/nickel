@@ -1,7 +1,7 @@
 ---
 source: parser/tests/fixtures.rs
 ---
-UnexpectedToken(10..11, ["\",\"", "\";\"", "\"}\""])
+UnexpectedToken(10..11, ["`,`", "`;`", "`}`"])
   |
 1 | { a = 1 b = 2, c = 3 }
   |           ^

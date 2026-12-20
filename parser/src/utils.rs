@@ -25,65 +25,6 @@ use crate::{
     typ::{EnumRowsF, TypeF, VarKind},
 };
 
-/// Distinguish between the standard string opening delimiter `"`, the multi-line string
-/// opening delimiter `m%"`, and the symbolic string opening delimiter `s%"`.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
-pub enum StringStartDelimiter<'input> {
-    Standard,
-    Multiline,
-    Symbolic(&'input str),
-}
-
-impl StringStartDelimiter<'_> {
-    pub fn is_closed_by(&self, close: &StringEndDelimiter) -> bool {
-        matches!(
-            (self, close),
-            (StringStartDelimiter::Standard, StringEndDelimiter::Standard)
-                | (StringStartDelimiter::Multiline, StringEndDelimiter::Special)
-                | (
-                    StringStartDelimiter::Symbolic(_),
-                    StringEndDelimiter::Special
-                )
-        )
-    }
-
-    pub fn needs_strip_indent(&self) -> bool {
-        match self {
-            StringStartDelimiter::Standard => false,
-            StringStartDelimiter::Multiline | StringStartDelimiter::Symbolic(_) => true,
-        }
-    }
-}
-
-/// Distinguish between the standard string closing delimiter `"` and the "special" string
-/// closing delimiter `"%`.
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
-pub enum StringEndDelimiter {
-    Standard,
-    Special,
-}
-
-/// A string chunk literal atom, being either a string or a single char.
-///
-/// Because of the way the lexer handles escaping and interpolation, a contiguous static string
-/// `"Some \\ \%{escaped} string"` will be lexed as a sequence of such atoms.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ChunkLiteralPart {
-    Str(String),
-    Char(char),
-}
-
-/// The last field of a record, that can either be a normal field declaration or an ellipsis.
-#[allow(
-    clippy::large_enum_variant,
-    reason = "the large variant is the common one"
-)]
-#[derive(Clone, Debug)]
-pub enum LastField<'ast> {
-    FieldDecl(FieldDecl<'ast>),
-    Ellipsis,
-}
-
 /// A record field declaration, that can be either a standard field definition or an `include`
 /// expression.
 #[derive(Clone, Debug)]
@@ -91,25 +32,6 @@ pub enum FieldDecl<'ast> {
     Def(FieldDef<'ast>),
     Include(Include<'ast>),
     IncludeList(Vec<Include<'ast>>),
-}
-
-/// The last match in a data structure pattern. This can either be a normal match, or an ellipsis
-/// which can capture the rest of the data structure. The type parameter `P` is the type of the
-/// pattern of the data structure (ellipsis are supported for both array and record patterns).
-///
-/// # Example
-///
-/// - In `{foo={}, bar}`, the last match is an normal match.
-/// - In `{foo={}, bar, ..}`, the last match is a non-capturing ellipsis.
-/// - In `{foo={}, bar, ..rest}`, the last match is a capturing ellipsis.
-#[derive(Debug, PartialEq, Clone)]
-pub enum LastPattern<P> {
-    /// The last field is a normal match. In this case the pattern is "closed" so every record
-    /// fields should be matched.
-    Normal(P),
-    /// The pattern is "open" `, ..}`. Optionally you can bind a record containing the remaining
-    /// fields to an `Identifier` using the syntax `, ..y}`.
-    Ellipsis(Option<LocIdent>),
 }
 
 /// Trait for operators that can be eta-expanded to a function.
