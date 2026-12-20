@@ -202,7 +202,8 @@ the following API:
 ```nickel
 {
   std.set.empty : forall a. Set a,
-  std.set.from_array : forall a. (a -> Dyn) -> Array a -> Set a,
+  std.set.from_array : forall a. Array a -> Set a,
+  std.set.from_array_with_key : forall a. (a -> Dyn) -> Array a -> Set a,
   std.set.to_array : forall a. Set a -> Array a,
   std.set.union : forall a. Set a -> Set a -> Set a,
   std.set.elem : forall a. a -> Set a -> Bool,
@@ -212,17 +213,18 @@ the following API:
 For the serialization of sets as arrays to be independent of the order
 in which sets were constructed through successive unions, we need
 a canonical representation of sets. This can be achieved given a total
-preorder. `std.set.from_array` takes a key function characterizing the
-preorder. When taking the union of two sets, elements with identical
-keys merge. Elements of the result of `std.set.to_array` are in
-ascending order of key values.
+preorder. `std.set.from_array_with_key` takes a key function
+characterizing the preorder. A built-in preorder is otherwise assumed.
+When taking the union of two sets, elements with identical keys merge.
+Elements of the result of `std.set.to_array` are in ascending order of
+key values.
 
-A key function must return a scalar or an array of scalars. For each
-type, the order is fixed by the language to be the order implied by
-the comparison operator for that type found in the standard library
-(`std.string.compare` for strings, `std.number.compare` for numbers,
-etc). A key function that returns key values of different type is an
-error.
+A key function must return a value that can be ordered (so e.g. no
+functions). For each type, the order is fixed by the language to be
+the order implied by the comparison operator for that type found in
+the standard library (`std.string.compare` for strings,
+`std.number.compare` for numbers, etc). A key function that returns
+key values of different type is an error.
 
 Arrays are used to conveniently express compound keys (see the
 Kubernetes example below).
@@ -326,7 +328,7 @@ element. While it is idempotent, its image is not closed under union.
 following problem:
 
 ```nickel
-let num_set = std.set.from_array std.function.id in
+let num_set = std.set.from_array in
 let r1 = { a = num_set [1] } in
 let r2 = { a = num_set [2] } in
 let merged = { a | coerce Drop } & r1 & r2 in
@@ -372,6 +374,33 @@ nickel> User & { uid = 1000, extraGroups = ["wheel"] } & { extraGroups = ["audio
 Likewise, #2715 is fixed by prepending the `coerce` keyword to
 `std.enum.TagOrString`.
 
+### Implicit set order
+
+In the previous section, we provided an explicit key function to
+control the order of elements in the set. This is often preferable to
+an implicit order, because,
+
+1. comparing elements structurally may be less performant, when
+   a primary key of one or two fields is nearly always readily
+   available.
+2. Worse, absent fast paths like pointer equality, structural
+   comparison has to force evaluation of everything in a record. So
+   it's not as lazy as the user might like.
+3. Not everything one might find in a record is comparable (functions,
+   contracts, etc).
+4. If based on a hash, the implicit order becomes implementation
+   defined, so canonical representations change across Nickel
+   versions.
+
+However, where the above concerns are immaterial, say for elements of
+small size like scalars, we can instead have the evaluator infer an
+implicit order, by choosing the identity function as the key function.
+This could be abbreviated as,
+
+```nickel
+let SetByDefault = std.set.SetBy std.function.id
+```
+
 ### Example
 
 In this example, we work with sets of records with compound primary
@@ -414,7 +443,7 @@ let Pod = {
     name | String,
     finalizers
       | Set String
-      | coerce std.set.SetBy std.function.id
+      | coerce std.set.SetByDefault
       | default = [],
     ..
   },
@@ -438,7 +467,7 @@ with compound keys, and fields in nested records as keys:
 
 ```nickel
 {
-  finalizers | Set String | coerce std.set.SetBy std.function.id,
+  finalizers | Set String | coerce std.set.SetByDefault
   containers | Set Container | coerce std.set.SetBy (fun x => x.name),
   ports      | Set Port
              | coerce std.set.SetBy (fun x => [x.containerPort, x.protocol]),
@@ -541,34 +570,6 @@ work as follows:
 
 This construction exploits the fact that finite sets, under union,
 form the free semilattice, which doesn't lose information.
-
-### Implicit set order
-
-In this proposal, the user provides an order of their choosing when
-creating a set. We could instead have the evaluator infer an implicit
-order. This has the advantage of brevity. We wouldn't need to pass
-a key function to set constructors or to coercions. It has the
-disadvantage that,
-
-1. comparing elements structurally may be less performant, when
-   a primary key of one or two fields is nearly always readily
-   available.
-2. Worse, absent fast paths like pointer equality, structural
-   comparison has to force evaluation of everything in a record. So
-   it's not as lazy as the user might like.
-3. Not everything one might find in a record is comparable (functions,
-   contracts, etc).
-4. If based on a hash, the implicit order becomes implementation
-   defined, so canonical representations change across Nickel
-   versions.
-
-In this proposal, we opt for an explicit order. An implicit order can
-always be built on top by users who prefer that, say by building
-domain-specific coercions, or as follows:
-
-```nickel
-let SetByDefault = std.set.SetBy std.to_string
-```
 
 ### Canonicalize at set destruction, not at construction
 
