@@ -1,0 +1,286 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/record_and_dict_types.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Dict {
+                            type_fields: Type {
+                                typ: Number,
+                                pos: Original(
+                                    9..15
+                                )
+                            },
+                            flavour: Type
+                        },
+                        pos: Original(
+                            4..16
+                        )
+                    }
+                ),
+                pos: Original(
+                    4..16
+                )
+            },
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Dict {
+                            type_fields: Type {
+                                typ: String,
+                                pos: Original(
+                                    25..31
+                                )
+                            },
+                            flavour: Contract
+                        },
+                        pos: Original(
+                            20..32
+                        )
+                    }
+                ),
+                pos: Original(
+                    20..32
+                )
+            },
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Record(
+                            RecordRows(
+                                Extend {
+                                    row: RecordRowF {
+                                        id: LocIdent {
+                                            ident: `a`,
+                                            pos: Original(
+                                                37..38
+                                            )
+                                        },
+                                        typ: Type {
+                                            typ: Number,
+                                            pos: Original(
+                                                41..47
+                                            )
+                                        }
+                                    },
+                                    tail: RecordRows(
+                                        Extend {
+                                            row: RecordRowF {
+                                                id: LocIdent {
+                                                    ident: `b`,
+                                                    pos: Original(
+                                                        49..50
+                                                    )
+                                                },
+                                                typ: Type {
+                                                    typ: Record(
+                                                        RecordRows(
+                                                            Extend {
+                                                                row: RecordRowF {
+                                                                    id: LocIdent {
+                                                                        ident: `c`,
+                                                                        pos: Original(
+                                                                            54..55
+                                                                        )
+                                                                    },
+                                                                    typ: Type {
+                                                                        typ: Bool,
+                                                                        pos: Original(
+                                                                            58..62
+                                                                        )
+                                                                    }
+                                                                },
+                                                                tail: RecordRows(
+                                                                    Empty
+                                                                )
+                                                            }
+                                                        )
+                                                    ),
+                                                    pos: Original(
+                                                        53..63
+                                                    )
+                                                }
+                                            },
+                                            tail: RecordRows(
+                                                Empty
+                                            )
+                                        }
+                                    )
+                                }
+                            )
+                        ),
+                        pos: Original(
+                            36..64
+                        )
+                    }
+                ),
+                pos: Original(
+                    36..64
+                )
+            },
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Record(
+                            RecordRows(
+                                Extend {
+                                    row: RecordRowF {
+                                        id: LocIdent {
+                                            ident: `a`,
+                                            pos: Original(
+                                                69..70
+                                            )
+                                        },
+                                        typ: Type {
+                                            typ: Number,
+                                            pos: Original(
+                                                73..79
+                                            )
+                                        }
+                                    },
+                                    tail: RecordRows(
+                                        TailVar(
+                                            LocIdent {
+                                                ident: `r`,
+                                                pos: Original(
+                                                    81..82
+                                                )
+                                            }
+                                        )
+                                    )
+                                }
+                            )
+                        ),
+                        pos: Original(
+                            68..83
+                        )
+                    }
+                ),
+                pos: Original(
+                    68..83
+                )
+            },
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Record(
+                            RecordRows(
+                                Extend {
+                                    row: RecordRowF {
+                                        id: LocIdent {
+                                            ident: `a`,
+                                            pos: Original(
+                                                88..89
+                                            )
+                                        },
+                                        typ: Type {
+                                            typ: Number,
+                                            pos: Original(
+                                                92..98
+                                            )
+                                        }
+                                    },
+                                    tail: RecordRows(
+                                        TailDyn
+                                    )
+                                }
+                            )
+                        ),
+                        pos: Original(
+                            87..104
+                        )
+                    }
+                ),
+                pos: Original(
+                    87..104
+                )
+            },
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Arrow(
+                            Type {
+                                typ: Record(
+                                    RecordRows(
+                                        Extend {
+                                            row: RecordRowF {
+                                                id: LocIdent {
+                                                    ident: `a`,
+                                                    pos: Original(
+                                                        109..110
+                                                    )
+                                                },
+                                                typ: Type {
+                                                    typ: Number,
+                                                    pos: Original(
+                                                        113..119
+                                                    )
+                                                }
+                                            },
+                                            tail: RecordRows(
+                                                Empty
+                                            )
+                                        }
+                                    )
+                                ),
+                                pos: Original(
+                                    108..120
+                                )
+                            },
+                            Type {
+                                typ: Dict {
+                                    type_fields: Type {
+                                        typ: Record(
+                                            RecordRows(
+                                                Extend {
+                                                    row: RecordRowF {
+                                                        id: LocIdent {
+                                                            ident: `b`,
+                                                            pos: Original(
+                                                                130..131
+                                                            )
+                                                        },
+                                                        typ: Type {
+                                                            typ: String,
+                                                            pos: Original(
+                                                                134..140
+                                                            )
+                                                        }
+                                                    },
+                                                    tail: RecordRows(
+                                                        Empty
+                                                    )
+                                                }
+                                            )
+                                        ),
+                                        pos: Original(
+                                            129..141
+                                        )
+                                    },
+                                    flavour: Type
+                                },
+                                pos: Original(
+                                    124..142
+                                )
+                            }
+                        ),
+                        pos: None
+                    }
+                ),
+                pos: Original(
+                    108..142
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..145
+    )
+}

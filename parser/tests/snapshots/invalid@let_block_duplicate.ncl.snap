@@ -1,0 +1,28 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/let_block_duplicate.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+DuplicateIdentInLetBlock {
+    ident: LocIdent {
+        ident: `x`,
+        pos: Original(
+            11..12
+        )
+    },
+    prev_ident: LocIdent {
+        ident: `x`,
+        pos: Original(
+            4..5
+        )
+    }
+}
+  |
+1 | let x = 1, x = 2 in x
+  |            ^

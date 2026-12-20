@@ -1,0 +1,651 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/applications_and_access.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: App {
+                    head: Ast {
+                        node: Var(
+                            LocIdent {
+                                ident: `f`,
+                                pos: Original(
+                                    4..5
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            4..5
+                        )
+                    },
+                    args: [
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `x`,
+                                    pos: Original(
+                                        6..7
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                6..7
+                            )
+                        },
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `y`,
+                                    pos: Original(
+                                        8..9
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                8..9
+                            )
+                        },
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `z`,
+                                    pos: Original(
+                                        10..11
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                10..11
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    4..11
+                )
+            },
+            Ast {
+                node: App {
+                    head: Ast {
+                        node: Var(
+                            LocIdent {
+                                ident: `f`,
+                                pos: Original(
+                                    15..16
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            15..16
+                        )
+                    },
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: RecordStatAccess(
+                                    LocIdent {
+                                        ident: `y`,
+                                        pos: Original(
+                                            19..20
+                                        )
+                                    }
+                                ),
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    17..18
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            17..18
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                17..20
+                            )
+                        },
+                        Ast {
+                            node: PrimOpApp {
+                                op: RecordStatAccess(
+                                    LocIdent {
+                                        ident: `w`,
+                                        pos: Original(
+                                            23..24
+                                        )
+                                    }
+                                ),
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `z`,
+                                                pos: Original(
+                                                    21..22
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            21..22
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                21..24
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    15..24
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: RecordStatAccess(
+                        LocIdent {
+                            ident: `d`,
+                            pos: Original(
+                                38..39
+                            )
+                        }
+                    ),
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: RecordStatAccess(
+                                    LocIdent {
+                                        ident: `c`,
+                                        pos: Original(
+                                            34..37
+                                        )
+                                    }
+                                ),
+                                args: [
+                                    Ast {
+                                        node: PrimOpApp {
+                                            op: RecordStatAccess(
+                                                LocIdent {
+                                                    ident: `b`,
+                                                    pos: Original(
+                                                        32..33
+                                                    )
+                                                }
+                                            ),
+                                            args: [
+                                                Ast {
+                                                    node: PrimOpApp {
+                                                        op: RecordStatAccess(
+                                                            LocIdent {
+                                                                ident: `a`,
+                                                                pos: Original(
+                                                                    30..31
+                                                                )
+                                                            }
+                                                        ),
+                                                        args: [
+                                                            Ast {
+                                                                node: Var(
+                                                                    LocIdent {
+                                                                        ident: `r`,
+                                                                        pos: Original(
+                                                                            28..29
+                                                                        )
+                                                                    }
+                                                                ),
+                                                                pos: Original(
+                                                                    28..29
+                                                                )
+                                                            }
+                                                        ]
+                                                    },
+                                                    pos: Original(
+                                                        28..31
+                                                    )
+                                                }
+                                            ]
+                                        },
+                                        pos: Original(
+                                            28..33
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                28..37
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    28..39
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: RecordGet,
+                    args: [
+                        Ast {
+                            node: StringChunks(
+                                [
+                                    Expr(
+                                        Ast {
+                                            node: Var(
+                                                LocIdent {
+                                                    ident: `key`,
+                                                    pos: Original(
+                                                        48..51
+                                                    )
+                                                }
+                                            ),
+                                            pos: Original(
+                                                48..51
+                                            )
+                                        },
+                                        0
+                                    )
+                                ]
+                            ),
+                            pos: Original(
+                                45..53
+                            )
+                        },
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `r`,
+                                    pos: Original(
+                                        43..44
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                43..44
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    43..53
+                )
+            },
+            Ast {
+                node: EnumVariant {
+                    tag: LocIdent {
+                        ident: `Variant`,
+                        pos: None
+                    },
+                    arg: Some(
+                        Ast {
+                            node: Record(
+                                Record {
+                                    includes: [],
+                                    field_defs: [
+                                        FieldDef {
+                                            path: [
+                                                Ident(
+                                                    LocIdent {
+                                                        ident: `a`,
+                                                        pos: Original(
+                                                            68..69
+                                                        )
+                                                    }
+                                                )
+                                            ],
+                                            metadata: FieldMetadata {
+                                                doc: None,
+                                                annotation: Annotation {
+                                                    typ: None,
+                                                    contracts: []
+                                                },
+                                                opt: false,
+                                                not_exported: false,
+                                                priority: Neutral
+                                            },
+                                            value: Some(
+                                                Ast {
+                                                    node: Number(
+                                                        1
+                                                    ),
+                                                    pos: Original(
+                                                        72..73
+                                                    )
+                                                }
+                                            ),
+                                            pos: Original(
+                                                68..73
+                                            )
+                                        }
+                                    ],
+                                    open: false
+                                }
+                            ),
+                            pos: Original(
+                                66..75
+                            )
+                        }
+                    )
+                },
+                pos: Original(
+                    57..75
+                )
+            },
+            Ast {
+                node: EnumVariant {
+                    tag: LocIdent {
+                        ident: `Variant`,
+                        pos: None
+                    },
+                    arg: Some(
+                        Ast {
+                            node: EnumVariant {
+                                tag: LocIdent {
+                                    ident: `Inner`,
+                                    pos: None
+                                },
+                                arg: Some(
+                                    Ast {
+                                        node: Number(
+                                            1
+                                        ),
+                                        pos: Original(
+                                            96..97
+                                        )
+                                    }
+                                )
+                            },
+                            pos: Original(
+                                88..98
+                            )
+                        }
+                    )
+                },
+                pos: Original(
+                    79..98
+                )
+            },
+            Ast {
+                node: EnumVariant {
+                    tag: LocIdent {
+                        ident: `Variant`,
+                        pos: None
+                    },
+                    arg: Some(
+                        Ast {
+                            node: PrimOpApp {
+                                op: RecordStatAccess(
+                                    LocIdent {
+                                        ident: `a`,
+                                        pos: Original(
+                                            121..122
+                                        )
+                                    }
+                                ),
+                                args: [
+                                    Ast {
+                                        node: Record(
+                                            Record {
+                                                includes: [],
+                                                field_defs: [
+                                                    FieldDef {
+                                                        path: [
+                                                            Ident(
+                                                                LocIdent {
+                                                                    ident: `a`,
+                                                                    pos: Original(
+                                                                        113..114
+                                                                    )
+                                                                }
+                                                            )
+                                                        ],
+                                                        metadata: FieldMetadata {
+                                                            doc: None,
+                                                            annotation: Annotation {
+                                                                typ: None,
+                                                                contracts: []
+                                                            },
+                                                            opt: false,
+                                                            not_exported: false,
+                                                            priority: Neutral
+                                                        },
+                                                        value: Some(
+                                                            Ast {
+                                                                node: Number(
+                                                                    1
+                                                                ),
+                                                                pos: Original(
+                                                                    117..118
+                                                                )
+                                                            }
+                                                        ),
+                                                        pos: Original(
+                                                            113..118
+                                                        )
+                                                    }
+                                                ],
+                                                open: false
+                                            }
+                                        ),
+                                        pos: Original(
+                                            111..120
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                111..122
+                            )
+                        }
+                    )
+                },
+                pos: Original(
+                    102..122
+                )
+            },
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Array(
+                            Type {
+                                typ: Number,
+                                pos: Original(
+                                    132..138
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            126..138
+                        )
+                    }
+                ),
+                pos: Original(
+                    126..138
+                )
+            },
+            Ast {
+                node: Type(
+                    Type {
+                        typ: Array(
+                            Type {
+                                typ: Array(
+                                    Type {
+                                        typ: String,
+                                        pos: Original(
+                                            155..161
+                                        )
+                                    }
+                                ),
+                                pos: Original(
+                                    148..162
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            142..162
+                        )
+                    }
+                ),
+                pos: Original(
+                    142..162
+                )
+            },
+            Ast {
+                node: App {
+                    head: Ast {
+                        node: PrimOpApp {
+                            op: RecordStatAccess(
+                                LocIdent {
+                                    ident: `map`,
+                                    pos: Original(
+                                        176..179
+                                    )
+                                }
+                            ),
+                            args: [
+                                Ast {
+                                    node: PrimOpApp {
+                                        op: RecordStatAccess(
+                                            LocIdent {
+                                                ident: `array`,
+                                                pos: Original(
+                                                    170..175
+                                                )
+                                            }
+                                        ),
+                                        args: [
+                                            Ast {
+                                                node: Var(
+                                                    LocIdent {
+                                                        ident: `std`,
+                                                        pos: Original(
+                                                            166..169
+                                                        )
+                                                    }
+                                                ),
+                                                pos: Original(
+                                                    166..169
+                                                )
+                                            }
+                                        ]
+                                    },
+                                    pos: Original(
+                                        166..175
+                                    )
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            166..179
+                        )
+                    },
+                    args: [
+                        Ast {
+                            node: Fun {
+                                args: [
+                                    Pattern {
+                                        data: Any(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    185..186
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            185..186
+                                        )
+                                    }
+                                ],
+                                body: Ast {
+                                    node: PrimOpApp {
+                                        op: Plus,
+                                        args: [
+                                            Ast {
+                                                node: Var(
+                                                    LocIdent {
+                                                        ident: `x`,
+                                                        pos: Original(
+                                                            190..191
+                                                        )
+                                                    }
+                                                ),
+                                                pos: Original(
+                                                    190..191
+                                                )
+                                            },
+                                            Ast {
+                                                node: Number(
+                                                    1
+                                                ),
+                                                pos: Original(
+                                                    194..195
+                                                )
+                                            }
+                                        ]
+                                    },
+                                    pos: Original(
+                                        190..195
+                                    )
+                                }
+                            },
+                            pos: Original(
+                                180..196
+                            )
+                        },
+                        Ast {
+                            node: Array(
+                                [
+                                    Ast {
+                                        node: Number(
+                                            1
+                                        ),
+                                        pos: Original(
+                                            198..199
+                                        )
+                                    },
+                                    Ast {
+                                        node: Number(
+                                            2
+                                        ),
+                                        pos: Original(
+                                            201..202
+                                        )
+                                    },
+                                    Ast {
+                                        node: Number(
+                                            3
+                                        ),
+                                        pos: Original(
+                                            204..205
+                                        )
+                                    }
+                                ]
+                            ),
+                            pos: Original(
+                                197..206
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    166..206
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..209
+    )
+}

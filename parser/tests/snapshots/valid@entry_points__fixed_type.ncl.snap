@@ -1,0 +1,59 @@
+---
+source: parser/tests/fixtures.rs
+description: FixedType
+input_file: parser/resources/valid/entry_points/fixed_type.ncl
+---
+## Value
+
+Type {
+    typ: Forall {
+        var: LocIdent {
+            ident: `a`,
+            pos: Original(
+                27..28
+            )
+        },
+        var_kind: Type,
+        body: Type {
+            typ: Arrow(
+                Type {
+                    typ: Dict {
+                        type_fields: Type {
+                            typ: Var(
+                                `a`
+                            ),
+                            pos: Original(
+                                35..36
+                            )
+                        },
+                        flavour: Type
+                    },
+                    pos: Original(
+                        30..37
+                    )
+                },
+                Type {
+                    typ: Array(
+                        Type {
+                            typ: Var(
+                                `a`
+                            ),
+                            pos: Original(
+                                47..48
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        41..48
+                    )
+                }
+            ),
+            pos: Original(
+                30..48
+            )
+        }
+    },
+    pos: Original(
+        20..48
+    )
+}

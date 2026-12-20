@@ -1,0 +1,17 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/unmatched_close_brace.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+UnmatchedCloseBrace(
+    0..1
+)
+  |
+1 | }
+  | ^

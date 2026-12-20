@@ -1,0 +1,694 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/operator_precedence.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: PrimOpApp {
+                    op: Sub,
+                    args: [
+                        Ast {
+                            node: Number(
+                                0
+                            ),
+                            pos: None
+                        },
+                        Ast {
+                            node: App {
+                                head: Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `f`,
+                                            pos: Original(
+                                                152..153
+                                            )
+                                        }
+                                    ),
+                                    pos: Original(
+                                        152..153
+                                    )
+                                },
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    154..155
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            154..155
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                152..155
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    151..155
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Plus,
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: Sub,
+                                args: [
+                                    Ast {
+                                        node: Number(
+                                            0
+                                        ),
+                                        pos: None
+                                    },
+                                    Ast {
+                                        node: Number(
+                                            1
+                                        ),
+                                        pos: Original(
+                                            161..162
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                159..162
+                            )
+                        },
+                        Ast {
+                            node: Number(
+                                2
+                            ),
+                            pos: Original(
+                                165..166
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    159..166
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Mult,
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: ArrayConcat,
+                                args: [
+                                    Ast {
+                                        node: PrimOpApp {
+                                            op: StringConcat,
+                                            args: [
+                                                Ast {
+                                                    node: Var(
+                                                        LocIdent {
+                                                            ident: `a`,
+                                                            pos: Original(
+                                                                170..171
+                                                            )
+                                                        }
+                                                    ),
+                                                    pos: Original(
+                                                        170..171
+                                                    )
+                                                },
+                                                Ast {
+                                                    node: Var(
+                                                        LocIdent {
+                                                            ident: `b`,
+                                                            pos: Original(
+                                                                175..176
+                                                            )
+                                                        }
+                                                    ),
+                                                    pos: Original(
+                                                        175..176
+                                                    )
+                                                }
+                                            ]
+                                        },
+                                        pos: Original(
+                                            170..176
+                                        )
+                                    },
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `c`,
+                                                pos: Original(
+                                                    179..180
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            179..180
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                170..180
+                            )
+                        },
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `d`,
+                                    pos: Original(
+                                        183..184
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                183..184
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    170..184
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Sub,
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: Plus,
+                                args: [
+                                    Ast {
+                                        node: Number(
+                                            1
+                                        ),
+                                        pos: Original(
+                                            188..189
+                                        )
+                                    },
+                                    Ast {
+                                        node: PrimOpApp {
+                                            op: Mult,
+                                            args: [
+                                                Ast {
+                                                    node: Number(
+                                                        2
+                                                    ),
+                                                    pos: Original(
+                                                        192..193
+                                                    )
+                                                },
+                                                Ast {
+                                                    node: Number(
+                                                        3
+                                                    ),
+                                                    pos: Original(
+                                                        196..197
+                                                    )
+                                                }
+                                            ]
+                                        },
+                                        pos: Original(
+                                            192..197
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                188..197
+                            )
+                        },
+                        Ast {
+                            node: PrimOpApp {
+                                op: Modulo,
+                                args: [
+                                    Ast {
+                                        node: PrimOpApp {
+                                            op: Div,
+                                            args: [
+                                                Ast {
+                                                    node: Number(
+                                                        4
+                                                    ),
+                                                    pos: Original(
+                                                        200..201
+                                                    )
+                                                },
+                                                Ast {
+                                                    node: Number(
+                                                        5
+                                                    ),
+                                                    pos: Original(
+                                                        204..205
+                                                    )
+                                                }
+                                            ]
+                                        },
+                                        pos: Original(
+                                            200..205
+                                        )
+                                    },
+                                    Ast {
+                                        node: Number(
+                                            6
+                                        ),
+                                        pos: Original(
+                                            208..209
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                200..209
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    188..209
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: BoolNot,
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: Plus,
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `a`,
+                                                pos: Original(
+                                                    264..265
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            264..265
+                                        )
+                                    },
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `b`,
+                                                pos: Original(
+                                                    268..269
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            268..269
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                264..269
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    263..269
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Merge(
+                        Standard
+                    ),
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: BoolNot,
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `a`,
+                                                pos: Original(
+                                                    322..323
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            322..323
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                321..323
+                            )
+                        },
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `b`,
+                                    pos: Original(
+                                        326..327
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                326..327
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    321..327
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Merge(
+                        Standard
+                    ),
+                    args: [
+                        Ast {
+                            node: App {
+                                head: Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `f`,
+                                            pos: Original(
+                                                336..337
+                                            )
+                                        }
+                                    ),
+                                    pos: Original(
+                                        336..337
+                                    )
+                                },
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    331..332
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            331..332
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                331..337
+                            )
+                        },
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `g`,
+                                    pos: Original(
+                                        340..341
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                340..341
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    331..341
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Eq,
+                    args: [
+                        Ast {
+                            node: PrimOpApp {
+                                op: LessThan,
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `a`,
+                                                pos: Original(
+                                                    345..346
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            345..346
+                                        )
+                                    },
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `b`,
+                                                pos: Original(
+                                                    349..350
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            349..350
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                345..350
+                            )
+                        },
+                        Ast {
+                            node: PrimOpApp {
+                                op: LessOrEq,
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `c`,
+                                                pos: Original(
+                                                    354..355
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            354..355
+                                        )
+                                    },
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `d`,
+                                                pos: Original(
+                                                    359..360
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            359..360
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                354..360
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    345..360
+                )
+            },
+            Ast {
+                node: App {
+                    head: Ast {
+                        node: PrimOpApp {
+                            op: BoolOr,
+                            args: [
+                                Ast {
+                                    node: App {
+                                        head: Ast {
+                                            node: PrimOpApp {
+                                                op: BoolAnd,
+                                                args: [
+                                                    Ast {
+                                                        node: PrimOpApp {
+                                                            op: BoolNot,
+                                                            args: [
+                                                                Ast {
+                                                                    node: PrimOpApp {
+                                                                        op: Eq,
+                                                                        args: [
+                                                                            Ast {
+                                                                                node: Var(
+                                                                                    LocIdent {
+                                                                                        ident: `a`,
+                                                                                        pos: Original(
+                                                                                            364..365
+                                                                                        )
+                                                                                    }
+                                                                                ),
+                                                                                pos: Original(
+                                                                                    364..365
+                                                                                )
+                                                                            },
+                                                                            Ast {
+                                                                                node: Var(
+                                                                                    LocIdent {
+                                                                                        ident: `b`,
+                                                                                        pos: Original(
+                                                                                            369..370
+                                                                                        )
+                                                                                    }
+                                                                                ),
+                                                                                pos: Original(
+                                                                                    369..370
+                                                                                )
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    pos: None
+                                                                }
+                                                            ]
+                                                        },
+                                                        pos: Original(
+                                                            364..370
+                                                        )
+                                                    }
+                                                ]
+                                            },
+                                            pos: None
+                                        },
+                                        args: [
+                                            Ast {
+                                                node: PrimOpApp {
+                                                    op: Eq,
+                                                    args: [
+                                                        Ast {
+                                                            node: Var(
+                                                                LocIdent {
+                                                                    ident: `c`,
+                                                                    pos: Original(
+                                                                        374..375
+                                                                    )
+                                                                }
+                                                            ),
+                                                            pos: Original(
+                                                                374..375
+                                                            )
+                                                        },
+                                                        Ast {
+                                                            node: Var(
+                                                                LocIdent {
+                                                                    ident: `d`,
+                                                                    pos: Original(
+                                                                        379..380
+                                                                    )
+                                                                }
+                                                            ),
+                                                            pos: Original(
+                                                                379..380
+                                                            )
+                                                        }
+                                                    ]
+                                                },
+                                                pos: Original(
+                                                    374..380
+                                                )
+                                            }
+                                        ]
+                                    },
+                                    pos: Original(
+                                        364..380
+                                    )
+                                }
+                            ]
+                        },
+                        pos: None
+                    },
+                    args: [
+                        Ast {
+                            node: Var(
+                                LocIdent {
+                                    ident: `e`,
+                                    pos: Original(
+                                        384..385
+                                    )
+                                }
+                            ),
+                            pos: Original(
+                                384..385
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    364..385
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Sub,
+                    args: [
+                        Ast {
+                            node: Number(
+                                1
+                            ),
+                            pos: Original(
+                                389..390
+                            )
+                        },
+                        Ast {
+                            node: PrimOpApp {
+                                op: Sub,
+                                args: [
+                                    Ast {
+                                        node: Number(
+                                            0
+                                        ),
+                                        pos: None
+                                    },
+                                    Ast {
+                                        node: Number(
+                                            1
+                                        ),
+                                        pos: Original(
+                                            394..395
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                393..395
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    389..395
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        147..398
+    )
+}

@@ -1,0 +1,1129 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/curried_operators.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: Plus,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            5..6
+                        )
+                    }
+                },
+                pos: Original(
+                    4..7
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: Sub,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            10..11
+                        )
+                    }
+                },
+                pos: Original(
+                    9..12
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: Mult,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            15..16
+                        )
+                    }
+                },
+                pos: Original(
+                    14..17
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: Div,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            20..21
+                        )
+                    }
+                },
+                pos: Original(
+                    19..22
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: Modulo,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            25..26
+                        )
+                    }
+                },
+                pos: Original(
+                    24..27
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: StringConcat,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            30..32
+                        )
+                    }
+                },
+                pos: Original(
+                    29..33
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: ArrayConcat,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            36..37
+                        )
+                    }
+                },
+                pos: Original(
+                    35..38
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: Merge(
+                                Standard
+                            ),
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            43..44
+                        )
+                    }
+                },
+                pos: Original(
+                    42..45
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: LessThan,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            48..49
+                        )
+                    }
+                },
+                pos: Original(
+                    47..50
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: LessOrEq,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            53..55
+                        )
+                    }
+                },
+                pos: Original(
+                    52..56
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: GreaterThan,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            59..60
+                        )
+                    }
+                },
+                pos: Original(
+                    58..61
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: GreaterOrEq,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            64..66
+                        )
+                    }
+                },
+                pos: Original(
+                    63..67
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x1`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: Eq,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x1`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            70..72
+                        )
+                    }
+                },
+                pos: Original(
+                    69..73
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `y`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: BoolNot,
+                            args: [
+                                Ast {
+                                    node: PrimOpApp {
+                                        op: Eq,
+                                        args: [
+                                            Ast {
+                                                node: Var(
+                                                    LocIdent {
+                                                        ident: `x`,
+                                                        pos: None
+                                                    }
+                                                ),
+                                                pos: None
+                                            },
+                                            Ast {
+                                                node: Var(
+                                                    LocIdent {
+                                                        ident: `y`,
+                                                        pos: None
+                                                    }
+                                                ),
+                                                pos: None
+                                            }
+                                        ]
+                                    },
+                                    pos: Original(
+                                        76..78
+                                    )
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            76..78
+                        )
+                    }
+                },
+                pos: Original(
+                    75..79
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `y`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: App {
+                            head: Ast {
+                                node: PrimOpApp {
+                                    op: BoolAnd,
+                                    args: [
+                                        Ast {
+                                            node: Var(
+                                                LocIdent {
+                                                    ident: `x`,
+                                                    pos: None
+                                                }
+                                            ),
+                                            pos: None
+                                        }
+                                    ]
+                                },
+                                pos: None
+                            },
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `y`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            84..86
+                        )
+                    }
+                },
+                pos: Original(
+                    83..87
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `y`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: App {
+                            head: Ast {
+                                node: PrimOpApp {
+                                    op: BoolOr,
+                                    args: [
+                                        Ast {
+                                            node: Var(
+                                                LocIdent {
+                                                    ident: `x`,
+                                                    pos: None
+                                                }
+                                            ),
+                                            pos: None
+                                        }
+                                    ]
+                                },
+                                pos: None
+                            },
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `y`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            90..92
+                        )
+                    }
+                },
+                pos: Original(
+                    89..93
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x0`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: BoolNot,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x0`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            96..97
+                        )
+                    }
+                },
+                pos: Original(
+                    95..98
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `y`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: App {
+                            head: Ast {
+                                node: Var(
+                                    LocIdent {
+                                        ident: `y`,
+                                        pos: None
+                                    }
+                                ),
+                                pos: None
+                            },
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            101..103
+                        )
+                    }
+                },
+                pos: Original(
+                    100..104
+                )
+            },
+            Ast {
+                node: Fun {
+                    args: [
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `x`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        },
+                        Pattern {
+                            data: Any(
+                                LocIdent {
+                                    ident: `y`,
+                                    pos: None
+                                }
+                            ),
+                            alias: None,
+                            pos: None
+                        }
+                    ],
+                    body: Ast {
+                        node: PrimOpApp {
+                            op: RecordGet,
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `y`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                },
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `x`,
+                                            pos: None
+                                        }
+                                    ),
+                                    pos: None
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            107..108
+                        )
+                    }
+                },
+                pos: Original(
+                    106..109
+                )
+            },
+            Ast {
+                node: PrimOpApp {
+                    op: Sub,
+                    args: [
+                        Ast {
+                            node: Number(
+                                0
+                            ),
+                            pos: None
+                        },
+                        Ast {
+                            node: Number(
+                                1
+                            ),
+                            pos: Original(
+                                158..159
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    155..160
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..163
+    )
+}

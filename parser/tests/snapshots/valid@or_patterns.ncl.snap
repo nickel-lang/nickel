@@ -1,0 +1,668 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/or_patterns.ncl
+---
+## Value
+
+Ast {
+    node: Match(
+        Match {
+            branches: [
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Or(
+                            OrPattern {
+                                patterns: [
+                                    Pattern {
+                                        data: Enum(
+                                            EnumPattern {
+                                                tag: LocIdent {
+                                                    ident: `Foo`,
+                                                    pos: None
+                                                },
+                                                pattern: None,
+                                                pos: Original(
+                                                    10..17
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            10..17
+                                        )
+                                    },
+                                    Pattern {
+                                        data: Enum(
+                                            EnumPattern {
+                                                tag: LocIdent {
+                                                    ident: `Bar`,
+                                                    pos: None
+                                                },
+                                                pattern: None,
+                                                pos: Original(
+                                                    18..22
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            18..22
+                                        )
+                                    }
+                                ],
+                                pos: Original(
+                                    10..22
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            10..22
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            1
+                        ),
+                        pos: Original(
+                            26..27
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Enum(
+                            EnumPattern {
+                                tag: LocIdent {
+                                    ident: `Baz`,
+                                    pos: None
+                                },
+                                pattern: Some(
+                                    Pattern {
+                                        data: Any(
+                                            LocIdent {
+                                                ident: `or`,
+                                                pos: Original(
+                                                    102..104
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            102..104
+                                        )
+                                    }
+                                ),
+                                pos: Original(
+                                    97..104
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            97..104
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Var(
+                            LocIdent {
+                                ident: `or`,
+                                pos: Original(
+                                    108..110
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            108..110
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Or(
+                            OrPattern {
+                                patterns: [
+                                    Pattern {
+                                        data: Enum(
+                                            EnumPattern {
+                                                tag: LocIdent {
+                                                    ident: `Qux`,
+                                                    pos: None
+                                                },
+                                                pattern: None,
+                                                pos: Original(
+                                                    166..173
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            166..173
+                                        )
+                                    },
+                                    Pattern {
+                                        data: Any(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    174..175
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            174..175
+                                        )
+                                    }
+                                ],
+                                pos: Original(
+                                    166..175
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            166..175
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Var(
+                            LocIdent {
+                                ident: `x`,
+                                pos: Original(
+                                    179..180
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            179..180
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Or(
+                            OrPattern {
+                                patterns: [
+                                    Pattern {
+                                        data: Enum(
+                                            EnumPattern {
+                                                tag: LocIdent {
+                                                    ident: `A`,
+                                                    pos: None
+                                                },
+                                                pattern: Some(
+                                                    Pattern {
+                                                        data: Any(
+                                                            LocIdent {
+                                                                ident: `x`,
+                                                                pos: Original(
+                                                                    188..189
+                                                                )
+                                                            }
+                                                        ),
+                                                        alias: None,
+                                                        pos: Original(
+                                                            188..189
+                                                        )
+                                                    }
+                                                ),
+                                                pos: Original(
+                                                    185..189
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            184..190
+                                        )
+                                    },
+                                    Pattern {
+                                        data: Enum(
+                                            EnumPattern {
+                                                tag: LocIdent {
+                                                    ident: `B`,
+                                                    pos: None
+                                                },
+                                                pattern: Some(
+                                                    Pattern {
+                                                        data: Any(
+                                                            LocIdent {
+                                                                ident: `x`,
+                                                                pos: Original(
+                                                                    198..199
+                                                                )
+                                                            }
+                                                        ),
+                                                        alias: None,
+                                                        pos: Original(
+                                                            198..199
+                                                        )
+                                                    }
+                                                ),
+                                                pos: Original(
+                                                    195..199
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            194..200
+                                        )
+                                    },
+                                    Pattern {
+                                        data: Enum(
+                                            EnumPattern {
+                                                tag: LocIdent {
+                                                    ident: `C`,
+                                                    pos: None
+                                                },
+                                                pattern: Some(
+                                                    Pattern {
+                                                        data: Any(
+                                                            LocIdent {
+                                                                ident: `x`,
+                                                                pos: Original(
+                                                                    207..208
+                                                                )
+                                                            }
+                                                        ),
+                                                        alias: None,
+                                                        pos: Original(
+                                                            207..208
+                                                        )
+                                                    }
+                                                ),
+                                                pos: Original(
+                                                    204..208
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            204..208
+                                        )
+                                    }
+                                ],
+                                pos: Original(
+                                    184..208
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            184..208
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Var(
+                            LocIdent {
+                                ident: `x`,
+                                pos: Original(
+                                    212..213
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            212..213
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Record(
+                            RecordPattern {
+                                patterns: [
+                                    FieldPattern {
+                                        matched_id: LocIdent {
+                                            ident: `field`,
+                                            pos: Original(
+                                                219..224
+                                            )
+                                        },
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        default: None,
+                                        pattern: Pattern {
+                                            data: Or(
+                                                OrPattern {
+                                                    patterns: [
+                                                        Pattern {
+                                                            data: Enum(
+                                                                EnumPattern {
+                                                                    tag: LocIdent {
+                                                                        ident: `A`,
+                                                                        pos: None
+                                                                    },
+                                                                    pattern: None,
+                                                                    pos: Original(
+                                                                        227..232
+                                                                    )
+                                                                }
+                                                            ),
+                                                            alias: None,
+                                                            pos: Original(
+                                                                227..232
+                                                            )
+                                                        },
+                                                        Pattern {
+                                                            data: Enum(
+                                                                EnumPattern {
+                                                                    tag: LocIdent {
+                                                                        ident: `B`,
+                                                                        pos: None
+                                                                    },
+                                                                    pattern: None,
+                                                                    pos: Original(
+                                                                        233..235
+                                                                    )
+                                                                }
+                                                            ),
+                                                            alias: None,
+                                                            pos: Original(
+                                                                233..235
+                                                            )
+                                                        }
+                                                    ],
+                                                    pos: Original(
+                                                        227..235
+                                                    )
+                                                }
+                                            ),
+                                            alias: None,
+                                            pos: Original(
+                                                227..235
+                                            )
+                                        },
+                                        pos: Original(
+                                            219..235
+                                        )
+                                    }
+                                ],
+                                tail: Empty,
+                                pos: Original(
+                                    217..237
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            217..237
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            2
+                        ),
+                        pos: Original(
+                            241..242
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Array(
+                            ArrayPattern {
+                                patterns: [
+                                    Pattern {
+                                        data: Any(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    247..248
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            247..248
+                                        )
+                                    },
+                                    Pattern {
+                                        data: Or(
+                                            OrPattern {
+                                                patterns: [
+                                                    Pattern {
+                                                        data: Enum(
+                                                            EnumPattern {
+                                                                tag: LocIdent {
+                                                                    ident: `Y`,
+                                                                    pos: None
+                                                                },
+                                                                pattern: None,
+                                                                pos: Original(
+                                                                    250..255
+                                                                )
+                                                            }
+                                                        ),
+                                                        alias: None,
+                                                        pos: Original(
+                                                            250..255
+                                                        )
+                                                    },
+                                                    Pattern {
+                                                        data: Enum(
+                                                            EnumPattern {
+                                                                tag: LocIdent {
+                                                                    ident: `Z`,
+                                                                    pos: None
+                                                                },
+                                                                pattern: None,
+                                                                pos: Original(
+                                                                    256..258
+                                                                )
+                                                            }
+                                                        ),
+                                                        alias: None,
+                                                        pos: Original(
+                                                            256..258
+                                                        )
+                                                    }
+                                                ],
+                                                pos: Original(
+                                                    250..258
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            250..258
+                                        )
+                                    }
+                                ],
+                                tail: Empty,
+                                pos: Original(
+                                    246..259
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            246..259
+                        )
+                    },
+                    guard: Some(
+                        Ast {
+                            node: PrimOpApp {
+                                op: GreaterThan,
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    263..264
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            263..264
+                                        )
+                                    },
+                                    Ast {
+                                        node: Number(
+                                            0
+                                        ),
+                                        pos: Original(
+                                            267..268
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                263..268
+                            )
+                        }
+                    ),
+                    body: Ast {
+                        node: Number(
+                            3
+                        ),
+                        pos: Original(
+                            272..273
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Record(
+                            RecordPattern {
+                                patterns: [
+                                    FieldPattern {
+                                        matched_id: LocIdent {
+                                            ident: `a`,
+                                            pos: Original(
+                                                285..286
+                                            )
+                                        },
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        default: None,
+                                        pattern: Pattern {
+                                            data: Any(
+                                                LocIdent {
+                                                    ident: `a`,
+                                                    pos: Original(
+                                                        285..286
+                                                    )
+                                                }
+                                            ),
+                                            alias: None,
+                                            pos: Original(
+                                                285..286
+                                            )
+                                        },
+                                        pos: Original(
+                                            285..286
+                                        )
+                                    },
+                                    FieldPattern {
+                                        matched_id: LocIdent {
+                                            ident: `b`,
+                                            pos: Original(
+                                                288..289
+                                            )
+                                        },
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        default: Some(
+                                            Ast {
+                                                node: Number(
+                                                    1
+                                                ),
+                                                pos: Original(
+                                                    292..293
+                                                )
+                                            }
+                                        ),
+                                        pattern: Pattern {
+                                            data: Any(
+                                                LocIdent {
+                                                    ident: `b`,
+                                                    pos: Original(
+                                                        288..289
+                                                    )
+                                                }
+                                            ),
+                                            alias: None,
+                                            pos: Original(
+                                                288..289
+                                            )
+                                        },
+                                        pos: Original(
+                                            288..293
+                                        )
+                                    }
+                                ],
+                                tail: Capture(
+                                    LocIdent {
+                                        ident: `rest`,
+                                        pos: Original(
+                                            297..301
+                                        )
+                                    }
+                                ),
+                                pos: Original(
+                                    283..303
+                                )
+                            }
+                        ),
+                        alias: Some(
+                            LocIdent {
+                                ident: `all`,
+                                pos: Original(
+                                    277..280
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            277..303
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            4
+                        ),
+                        pos: Original(
+                            307..308
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Wildcard,
+                        alias: None,
+                        pos: Original(
+                            312..313
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            5
+                        ),
+                        pos: Original(
+                            317..318
+                        )
+                    }
+                }
+            ]
+        }
+    ),
+    pos: Original(
+        0..321
+    )
+}

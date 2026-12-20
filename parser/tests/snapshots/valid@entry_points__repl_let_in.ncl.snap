@@ -1,0 +1,63 @@
+---
+source: parser/tests/fixtures.rs
+description: ExtendedTerm
+input_file: parser/resources/valid/entry_points/repl_let_in.ncl
+---
+## Value
+
+Term(
+    Ast {
+        node: Let {
+            bindings: [
+                LetBinding {
+                    pattern: Pattern {
+                        data: Any(
+                            LocIdent {
+                                ident: `x`,
+                                pos: Original(
+                                    27..28
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            27..28
+                        )
+                    },
+                    metadata: LetMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        }
+                    },
+                    value: Ast {
+                        node: Number(
+                            1
+                        ),
+                        pos: Original(
+                            31..32
+                        )
+                    }
+                }
+            ],
+            body: Ast {
+                node: Var(
+                    LocIdent {
+                        ident: `x`,
+                        pos: Original(
+                            36..37
+                        )
+                    }
+                ),
+                pos: Original(
+                    36..37
+                )
+            },
+            rec: false
+        },
+        pos: Original(
+            23..37
+        )
+    }
+)

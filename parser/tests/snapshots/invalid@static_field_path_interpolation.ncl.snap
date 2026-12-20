@@ -1,0 +1,18 @@
+---
+source: parser/tests/fixtures.rs
+description: StaticFieldPath
+input_file: parser/resources/invalid/static_field_path_interpolation.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+InterpolationInStaticPath {
+    input: "",
+    path_elem_span: 31..39
+}
+  |
+2 | foo."%{bar}".baz
+  |     ^^^^^^^^

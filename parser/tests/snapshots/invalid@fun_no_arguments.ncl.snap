@@ -1,0 +1,68 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/fun_no_arguments.ncl
+---
+## Value
+
+Ast {
+    node: ParseError(
+        UnexpectedToken(
+            4..6,
+            [
+                "\"identifier\"",
+                "\"dec num literal\"",
+                "\"hex num literal\"",
+                "\"oct num literal\"",
+                "\"bin num literal\"",
+                "\"raw enum tag\"",
+                "\"'\\\"\"",
+                "\"null\"",
+                "\"true\"",
+                "\"false\"",
+                "\"or\"",
+                "\"as\"",
+                "\"include\"",
+                "\"-\"",
+                "\"_\"",
+                "\"\\\"\"",
+                "\"{\"",
+                "\"[\"",
+                "\"(\""
+            ]
+        )
+    ),
+    pos: Original(
+        0..8
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    4..6,
+    [
+        "\"identifier\"",
+        "\"dec num literal\"",
+        "\"hex num literal\"",
+        "\"oct num literal\"",
+        "\"bin num literal\"",
+        "\"raw enum tag\"",
+        "\"'\\\"\"",
+        "\"null\"",
+        "\"true\"",
+        "\"false\"",
+        "\"or\"",
+        "\"as\"",
+        "\"include\"",
+        "\"-\"",
+        "\"_\"",
+        "\"\\\"\"",
+        "\"{\"",
+        "\"[\"",
+        "\"(\""
+    ]
+)
+  |
+1 | fun => 1
+  |     ^^

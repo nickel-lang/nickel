@@ -1,0 +1,36 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/if_missing_else.ncl
+---
+## Value
+
+Ast {
+    node: ParseError(
+        UnexpectedEOF(
+            FileId(
+                0
+            ),
+            [
+                "\"else\""
+            ]
+        )
+    ),
+    pos: Original(
+        0..14
+    )
+}
+
+## Errors
+
+UnexpectedEOF(
+    FileId(
+        0
+    ),
+    [
+        "\"else\""
+    ]
+)
+  |
+2 | 
+  | ^
