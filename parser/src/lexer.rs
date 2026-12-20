@@ -542,7 +542,7 @@ type NormalLexer<'input> = logos::Lexer<'input, NormalToken<'input>>;
 type StringLexer<'input> = logos::Lexer<'input, StringToken<'input>>;
 type MultiStringLexer<'input> = logos::Lexer<'input, MultiStringToken<'input>>;
 
-pub enum ModalLexer<'input> {
+enum ModalLexer<'input> {
     Normal {
         mode_data: NormalData,
         logos_lexer: NormalLexer<'input>,
@@ -579,7 +579,7 @@ impl<'input> Iterator for ModalLexer<'input> {
 
 /// State associated to the lexer in multiline string mode.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub struct MultiStrData {
+struct MultiStrData {
     /// The number of characters of the starting delimiter, required to correctly detect the end of
     /// multiline strings.
     percent_count: usize,
@@ -590,7 +590,7 @@ pub struct MultiStrData {
 
 /// State associated to the lexer in normal mode.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct NormalData {
+struct NormalData {
     /// The current brace counter to determine if a closing brace is the end of
     /// an interpolated expression.
     brace_count: usize,
@@ -606,7 +606,7 @@ impl NormalData {
 /// when entering a new mode and popped when a mode is exited. The associated mode data are
 /// restored when restoring a previous mode.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Mode {
+enum Mode {
     /// When lexing a normal (double quotes) string.
     String,
     /// When lexing a multiline string.
@@ -623,11 +623,11 @@ pub struct Lexer<'input> {
     // replacing it first by something else, whence the `Option`. `lexer` should never be none
     // excepted in an non observable intermediate state during mode switching.
     /// The modal lexer.
-    pub lexer: Option<ModalLexer<'input>>,
+    lexer: Option<ModalLexer<'input>>,
     /// The mode stack. Whenever a new mode is entered (starting to lex a string for example), the
     /// previous mode together with its associated state is pushed on this stack. It can be then
     /// restored once the current mode is exited (in the string example, when the string ends).
-    pub modes: Vec<Mode>,
+    modes: Vec<Mode>,
 }
 
 impl<'input> Lexer<'input> {
