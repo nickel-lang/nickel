@@ -12,7 +12,6 @@ use crate::{
     app,
     ast::{
         Number,
-        combine::merge_doc,
         pattern::bindings::Bindings as _,
         record::{FieldDef, FieldMetadata, Include},
         *,
@@ -251,6 +250,12 @@ impl EtaExpand for ExtendedInfixOp {
 /// structure.
 pub trait AttachToAst<'ast, T> {
     fn attach_to_ast(self, alloc: &'ast AstAlloc, ast: Ast<'ast>) -> T;
+}
+
+/// Merge two optional documentations.
+fn merge_doc<'ast>(doc1: Option<&'ast str>, doc2: Option<&'ast str>) -> Option<&'ast str> {
+    //FIXME: how to merge documentation? Just concatenate?
+    doc1.or(doc2)
 }
 
 impl<'ast> CombineAlloc<'ast> for FieldMetadata<'ast> {

@@ -116,12 +116,6 @@ impl FieldDef<'_> {
         }
     }
 
-    /// Returns the declared field name, that is the last element of the path, as a static
-    /// identifier. Returns `None` if the last element is an expression.
-    pub fn name_as_ident(&self) -> Option<LocIdent> {
-        self.path.last().expect("empty field path").try_as_ident()
-    }
-
     /// Returns the root identifier of the field path, that is the first element of the path, as a
     /// static identifier. Returns `None` if the first element is an expression.
     pub fn root_as_ident(&self) -> Option<LocIdent> {
@@ -145,10 +139,6 @@ pub struct FieldMetadata<'ast> {
 }
 
 impl FieldMetadata<'_> {
-    pub fn new() -> Self {
-        Default::default()
-    }
-
     pub fn is_empty(&self) -> bool {
         self.doc.is_none()
             && self.annotation.is_empty()
@@ -196,14 +186,6 @@ impl<'ast> Record<'ast> {
     /// Returns self with the open flag set to true.
     pub fn open(self) -> Self {
         Record { open: true, ..self }
-    }
-
-    /// Returns `false` if at least one field in the first layer of the record (that is the first
-    /// element of each field path) is defined dynamically, and `true` otherwise.
-    pub fn has_static_structure(&self) -> bool {
-        self.field_defs
-            .iter()
-            .all(|field| field.path.iter().any(|elem| elem.try_as_ident().is_some()))
     }
 
     /// Returns the top-level dynamically defined fields of this record.
