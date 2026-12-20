@@ -16,10 +16,7 @@ use nickel_lang_core::{
     error::{ParseErrors, TypecheckError},
     files::FileId,
     identifier::Ident,
-    parser::{
-        self, FullyErrorTolerantParser as _,
-        lexer::{Lexer, OffsetLexer},
-    },
+    parser::{self, FullyErrorTolerantParser as _, lexer::Lexer},
     position::{RawPos, RawSpan, TermPos},
     serialize::yaml::Listify,
     stdlib::StdlibModule,
@@ -49,9 +46,9 @@ pub struct Parent<'ast> {
     pub ast: &'ast Ast<'ast>,
     /// The path from the parent to the child. This is a vector because of field paths: in
     /// `{foo.bar.baz = 1}`, the path of `1` is a sequence of identifiers - there are no explicit
-    /// intermediate ASTs. The path might be empty as well, for example an incomplete field definition
-    /// which fails to parse in a record such as `{ field. }` or a dynamic field definition at the
-    /// top-level such as `{ "%{<expr>}" = null }`.
+    /// intermediate ASTs. For an element of a field path, such as a dynamic field name or a missing
+    /// field name in `{ foo.bar. }`, the path is the prefix of the field path before the element
+    /// (respectively empty and `foo.bar`).
     pub child_path: Vec<EltId>,
 }
 
@@ -322,14 +319,6 @@ pub struct Analysis<'ast> {
     /// A lookup table for static accesses, for looking up all occurrences of, say, `.foo` in a
     /// file.
     pub static_accesses: HashMap<Ident, Vec<&'ast Ast<'ast>>>,
-    /// Store the last AST that has been refined from a parse error, if any.
-    ///
-    /// This is used during completion, and is a temporary value. We need to store this value here
-    /// because of borrowing shenanigans. If we would return it directly from
-    /// [PackedAnalysis::reparse_range], we would keep a mutable borrow on the whole analysis,
-    /// which isn't practical. Instead, we store it here and the caller can retrieve it immutably
-    /// later.
-    last_reparsed_ast: Option<&'ast Ast<'ast>>,
 }
 
 impl<'ast> Analysis<'ast> {
@@ -345,7 +334,6 @@ impl<'ast> Analysis<'ast> {
             parent_lookup: ParentLookup::new(ast),
             static_accesses: find_static_accesses(ast),
             type_lookup,
-            last_reparsed_ast: None,
         }
     }
 }
@@ -370,15 +358,6 @@ pub(crate) struct AltFormatErrors {
 pub(crate) enum AnalysisTarget<'std> {
     Analysis(PackedAnalysis<'std>),
     Other(AltFormatErrors),
-}
-
-impl AnalysisTarget<'_> {
-    pub(crate) fn file_id(&self) -> FileId {
-        match self {
-            AnalysisTarget::Analysis(it) => it.file_id(),
-            AnalysisTarget::Other(it) => it.file_id,
-        }
-    }
 }
 
 /// Read-only access to an [`AnalysisRegistry`]
@@ -620,75 +599,6 @@ impl<'std> PackedAnalysis<'std> {
     /// Push a diagnostic found during typechecking onto the list of diagnostics.
     pub(crate) fn add_typecheck_diagnostic(&mut self, diagnostic: SerializableDiagnostic) {
         self.with_typecheck_diagnostics_mut(|diags| diags.push(diagnostic))
-    }
-
-    pub(crate) fn last_reparsed_ast(&self) -> Option<&Ast<'_>> {
-        self.borrow_analysis().last_reparsed_ast
-    }
-
-    /// Reset the last re-parsed AST to `None`, prior to a new reparsing tentative.
-    pub(crate) fn clear_last_reparsed_ast(&mut self) {
-        self.with_analysis_mut(|analysis| {
-            analysis.last_reparsed_ast = None;
-        })
-    }
-
-    /// Tries to parse a selected substring of a parse error in the current file. If the parsing
-    /// succeeds, which is defined by the fact that there's no fatal error and the result isn't
-    /// [nickel_lang_core::ast::Node::ParseError] again, then:
-    ///
-    /// - the new AST is typechecked (in particular if it contains imports, they are resolved)
-    /// - usage analysis is updated with the new information
-    /// - the new AST is stored in a special field of the analysis.
-    ///
-    /// The result can be retrieved later through [Self::last_reparsed_ast].
-    ///
-    /// Returns `true` upon success (parsing), that is if the top-level node of the re-parsed AST
-    /// is NOT [nickel_lang_core::ast::Node::ParseError]. In this case
-    /// `self.last_reparsed_ast()`, will return `Some(_)`. Otherwise, `false` is returned and
-    /// `self.last_reparsed_ast()` is left unchanged.
-    ///
-    /// For example, a subterm `foo.bar.` will be a parse error at first, but if the user triggers
-    /// completion, the completion handler will try to parse `foo.bar` instead, which is indeed a
-    /// proper expression. In that case, we'll add this new subexpression to the usage analysis.
-    ///
-    /// Despite the name, this function doesn't load any new data from disk or from the client. It
-    /// shouldn't be used when the file's content is changing, but only to refine existing partial
-    /// information (typically incomplete input).
-    ///
-    /// # Panics
-    ///
-    /// This method panics if the given range for the source is out of bounds.
-    pub(crate) fn reparse_range(
-        &mut self,
-        sources: &SourceCache,
-        range_err: RawSpan,
-        subrange: RawSpan,
-    ) -> bool {
-        let file_id = self.file_id();
-        self.with_mut(|slf| {
-            let to_parse = &sources.source(file_id)[subrange.to_range()];
-            let alloc = &slf.alloc;
-
-            let (ast, _errors) = parser::grammar::TermParser::new().parse_fully_tolerant(
-                alloc,
-                file_id,
-                OffsetLexer::new(to_parse, subrange.start.0 as usize),
-                subrange,
-            );
-
-            if let Node::ParseError(_) = ast.node {
-                return false;
-            }
-
-            let ast = alloc.alloc(ast);
-            slf.analysis
-                .usage_lookup
-                .amend_parse_error(alloc, ast, range_err);
-
-            slf.analysis.last_reparsed_ast = Some(ast);
-            true
-        })
     }
 
     /// Typecheck and analyze the given file, storing the result in this packed analysis.
@@ -1225,7 +1135,8 @@ mod tests {
 
         let alloc = AstAlloc::new();
 
-        // The field that fails to parse should have a record as its parent.
+        // The missing element of a field path is an error node spanning the `.`, and should have
+        // a record as its parent.
         let s = "{ field. }";
         let file = Files::empty().add("<test>", s.to_owned());
 
@@ -1238,10 +1149,11 @@ mod tests {
 
         let parent = ParentLookup::new(&ast);
         let positions = PositionLookup::new(&ast);
-        let err = positions.at(ByteIndex(5)).unwrap();
+        let err = positions.at(ByteIndex(7)).unwrap();
+        assert_matches!(&err.node, Node::ParseError(_));
 
         let p = parent.parent(err).unwrap();
-        assert!(p.child_path.is_empty());
+        assert_eq!(p.child_path, vec![EltId::Ident(Ident::new("field"))]);
         assert_matches!(&p.ast.node, Node::Record(_));
     }
 }

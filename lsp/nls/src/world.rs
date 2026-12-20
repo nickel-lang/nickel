@@ -638,63 +638,6 @@ impl World {
         diags
     }
 
-    /// Calls [PackedAnalysis::reparse_range] on the corresponding analysis, if any. If the
-    /// reparsed AST import new files, they are parsed, typechecked and analysed as well, to
-    /// provide the original completion request any needed information. Diagnostics are ignored: if
-    /// an imported file fails to typecheck, the completion request will just ignore it.
-    pub fn reparse_range(&mut self, range_err: RawSpan, reparse_range: RawSpan) -> bool {
-        use nickel_lang_core::typecheck::{TypecheckMode, typecheck_visit};
-
-        let new_ids = self
-            .analysis_reg
-            .modify_and_insert(range_err.src_id, |reg, analysis| {
-                if !analysis.reparse_range(&self.sources, range_err, reparse_range) {
-                    return Err(());
-                }
-
-                let Some(ast) = analysis.last_reparsed_ast() else {
-                    unreachable!("reparse_range returned true, but last_reparsed_ast is None");
-                };
-
-                let alloc = &analysis.alloc();
-
-                let mut resolver = WorldImportResolver {
-                    reg,
-                    new_imports: Vec::new(),
-                    sources: &mut self.sources,
-                    import_data: &mut self.import_data,
-                    import_targets: &mut self.import_targets,
-                    file_uris: &mut self.file_uris,
-                };
-
-                let _ = typecheck_visit(
-                    alloc,
-                    ast,
-                    reg.init_type_ctxt.clone(),
-                    &mut resolver,
-                    &mut (),
-                    TypecheckMode::Walk,
-                );
-
-                let new_imports = std::mem::take(&mut resolver.new_imports);
-                let new_ids: Vec<_> = new_imports
-                    .iter()
-                    .map(|analysis| analysis.file_id())
-                    .collect();
-
-                Ok((new_imports, new_ids))
-            });
-
-        if let Ok(Some(new_ids)) = new_ids {
-            for id in new_ids {
-                let _ = self.typecheck(id);
-            }
-            true
-        } else {
-            false
-        }
-    }
-
     pub fn eval_diagnostics(
         &mut self,
         file_id: FileId,
