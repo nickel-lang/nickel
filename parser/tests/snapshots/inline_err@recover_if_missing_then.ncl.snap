@@ -6,14 +6,80 @@ input_file: parser/resources/inline/err/recover_if_missing_then.ncl
 ## Value
 
 Ast {
-    node: ParseError(
-        UnexpectedToken(
-            7..11,
-            [
-                "\"then\""
-            ]
-        )
-    ),
+    node: IfThenElse {
+        cond: Ast {
+            node: App {
+                head: Ast {
+                    node: Var(
+                        LocIdent {
+                            ident: `x`,
+                            pos: Original(
+                                3..4
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        3..4
+                    )
+                },
+                args: [
+                    Ast {
+                        node: Number(
+                            1
+                        ),
+                        pos: Original(
+                            5..6
+                        )
+                    }
+                ]
+            },
+            pos: Original(
+                3..6
+            )
+        },
+        then_branch: Ast {
+            node: ParseError(
+                UnexpectedToken(
+                    7..11,
+                    [
+                        "expression",
+                        "`then`",
+                        "`:`",
+                        "`!=`",
+                        "`&`",
+                        "`.`",
+                        "`+`",
+                        "`*`",
+                        "`/`",
+                        "`%`",
+                        "`++`",
+                        "`==`",
+                        "`@`",
+                        "`&&`",
+                        "`||`",
+                        "`|`",
+                        "`|>`",
+                        "`->`",
+                        "`<`",
+                        "`<=`",
+                        "`>`",
+                        "`>=`"
+                    ]
+                )
+            ),
+            pos: Original(
+                6..6
+            )
+        },
+        else_branch: Ast {
+            node: Number(
+                2
+            ),
+            pos: Original(
+                12..13
+            )
+        }
+    },
     pos: Original(
         0..13
     )
@@ -24,7 +90,7 @@ Ast {
 UnexpectedToken(
     7..11,
     [
-        "\"then\""
+        "`then`"
     ]
 )
   |

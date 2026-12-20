@@ -5,7 +5,114 @@ input_file: parser/resources/invalid/type_var_kind_mismatch.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: Let {
+        bindings: [
+            LetBinding {
+                pattern: Pattern {
+                    data: Any(
+                        LocIdent {
+                            ident: `f`,
+                            pos: Original(
+                                4..5
+                            )
+                        }
+                    ),
+                    alias: None,
+                    pos: Original(
+                        4..5
+                    )
+                },
+                metadata: LetMetadata {
+                    doc: None,
+                    annotation: Annotation {
+                        typ: Some(
+                            Type {
+                                typ: Forall {
+                                    var: LocIdent {
+                                        ident: `r`,
+                                        pos: Original(
+                                            15..16
+                                        )
+                                    },
+                                    var_kind: Type,
+                                    body: Type {
+                                        typ: Arrow(
+                                            Type {
+                                                typ: Record(
+                                                    RecordRows(
+                                                        TailVar(
+                                                            LocIdent {
+                                                                ident: `r`,
+                                                                pos: Original(
+                                                                    21..22
+                                                                )
+                                                            }
+                                                        )
+                                                    )
+                                                ),
+                                                pos: Original(
+                                                    18..23
+                                                )
+                                            },
+                                            Type {
+                                                typ: Enum(
+                                                    EnumRows(
+                                                        TailVar(
+                                                            LocIdent {
+                                                                ident: `r`,
+                                                                pos: Original(
+                                                                    32..33
+                                                                )
+                                                            }
+                                                        )
+                                                    )
+                                                ),
+                                                pos: Original(
+                                                    27..36
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            18..36
+                                        )
+                                    }
+                                },
+                                pos: Original(
+                                    8..36
+                                )
+                            }
+                        ),
+                        contracts: []
+                    }
+                },
+                value: Ast {
+                    node: Null,
+                    pos: Original(
+                        39..43
+                    )
+                }
+            }
+        ],
+        body: Ast {
+            node: Var(
+                LocIdent {
+                    ident: `f`,
+                    pos: Original(
+                        47..48
+                    )
+                }
+            ),
+            pos: Original(
+                47..48
+            )
+        },
+        rec: false
+    },
+    pos: Original(
+        0..48
+    )
+}
 
 ## Errors
 

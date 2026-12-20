@@ -6,14 +6,132 @@ input_file: parser/resources/inline/err/recover_or_after_alias.ncl
 ## Value
 
 Ast {
-    node: ParseError(
-        UnexpectedToken(
-            23..24,
-            [
-                "\"if\"",
-                "\"=>\""
+    node: Match(
+        Match {
+            branches: [
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Or(
+                            OrPattern {
+                                patterns: [
+                                    Pattern {
+                                        data: Any(
+                                            LocIdent {
+                                                ident: `x`,
+                                                pos: Original(
+                                                    8..9
+                                                )
+                                            }
+                                        ),
+                                        alias: None,
+                                        pos: Original(
+                                            8..9
+                                        )
+                                    },
+                                    Pattern {
+                                        data: Enum(
+                                            EnumPattern {
+                                                tag: LocIdent {
+                                                    ident: `A`,
+                                                    pos: None
+                                                },
+                                                pattern: None,
+                                                pos: Original(
+                                                    17..19
+                                                )
+                                            }
+                                        ),
+                                        alias: Some(
+                                            LocIdent {
+                                                ident: `y`,
+                                                pos: Original(
+                                                    13..14
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            13..19
+                                        )
+                                    }
+                                ],
+                                pos: Original(
+                                    8..19
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            8..19
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: App {
+                            head: Ast {
+                                node: Var(
+                                    LocIdent {
+                                        ident: `or`,
+                                        pos: Original(
+                                            20..22
+                                        )
+                                    }
+                                ),
+                                pos: Original(
+                                    20..22
+                                )
+                            },
+                            args: [
+                                Ast {
+                                    node: Var(
+                                        LocIdent {
+                                            ident: `z`,
+                                            pos: Original(
+                                                23..24
+                                            )
+                                        }
+                                    ),
+                                    pos: Original(
+                                        23..24
+                                    )
+                                }
+                            ]
+                        },
+                        pos: Original(
+                            20..24
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Enum(
+                            EnumPattern {
+                                tag: LocIdent {
+                                    ident: `B`,
+                                    pos: None
+                                },
+                                pattern: None,
+                                pos: Original(
+                                    31..33
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            31..33
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            2
+                        ),
+                        pos: Original(
+                            37..38
+                        )
+                    }
+                }
             ]
-        )
+        }
     ),
     pos: Original(
         0..40
@@ -23,12 +141,23 @@ Ast {
 ## Errors
 
 UnexpectedToken(
-    23..24,
+    20..22,
     [
-        "\"if\"",
-        "\"=>\""
+        "`if`",
+        "`=>`"
     ]
 )
   |
 1 | match { x or y @ 'A or z => 1, 'B => 2 }
-  |                        ^
+  |                     ^^
+
+UnexpectedToken(
+    25..27,
+    [
+        "`,`",
+        "`}`"
+    ]
+)
+  |
+1 | match { x or y @ 'A or z => 1, 'B => 2 }
+  |                          ^^

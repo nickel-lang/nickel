@@ -2,7 +2,7 @@
 source: lsp/nls/tests/main.rs
 expression: output
 ---
-[config, std]
+[a, b, config, std]
 [foo, verified, version]
 [foo, verified, version]
 [foo, verified, version]
@@ -11,4 +11,3 @@ expression: output
 [foo, really, verified, version]
 ["has a space", lalala]
 [falala]
-

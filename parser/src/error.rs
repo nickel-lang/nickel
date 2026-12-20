@@ -1,11 +1,9 @@
 use codespan::ByteIndex;
 use codespan_reporting::{diagnostic::Label, files::Files as _};
-use lalrpop_util::ErrorRecovery;
 
 use crate::{
     files::{FileId, Files},
     identifier::{Ident, LocIdent},
-    lexer::Token,
     position::RawSpan,
     utils::mk_span,
 };
@@ -105,8 +103,6 @@ pub enum ParseError {
         RawSpan,
         /* tokens expected by the parser */ Vec<String>,
     ),
-    /// Superfluous, unexpected token.
-    ExtraToken(RawSpan),
     /// A closing brace '}' does not match an opening brace '{'. This rather precise error is
     /// detected because of how interpolated strings are lexed.
     UnmatchedCloseBrace(RawSpan),
@@ -224,33 +220,6 @@ pub enum ParseError {
 }
 
 impl ParseError {
-    pub(crate) fn from_lalrpop<T>(
-        error: lalrpop_util::ParseError<usize, T, ParseOrLexError>,
-        file_id: FileId,
-    ) -> ParseError {
-        match error {
-            lalrpop_util::ParseError::InvalidToken { location } => {
-                ParseError::UnexpectedToken(mk_span(file_id, location, location + 1), Vec::new())
-            }
-            lalrpop_util::ParseError::UnrecognizedToken {
-                token: (start, _, end),
-                expected,
-            } => ParseError::UnexpectedToken(mk_span(file_id, start, end), expected),
-            lalrpop_util::ParseError::UnrecognizedEof { expected, .. } => {
-                ParseError::UnexpectedEOF(file_id, expected)
-            }
-            lalrpop_util::ParseError::ExtraToken {
-                token: (start, _, end),
-            } => ParseError::ExtraToken(mk_span(file_id, start, end)),
-            lalrpop_util::ParseError::User {
-                error: ParseOrLexError::Lexical(e),
-            } => Self::from_lexical(e, file_id),
-            lalrpop_util::ParseError::User {
-                error: ParseOrLexError::Parse(e),
-            } => e,
-        }
-    }
-
     /// Convert an error of the lexer, whose offsets refer to the file `file_id`.
     pub(crate) fn from_lexical(error: LexicalError, file_id: FileId) -> ParseError {
         match error {
@@ -353,34 +322,6 @@ impl ParseError {
     }
 }
 
-// TODO: make this non-pub. It currently leaks out in some lalrpop-generated code and I haven't
-// figured out how to make it not.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum ParseOrLexError {
-    Lexical(LexicalError),
-    Parse(ParseError),
-}
-
-impl From<ParseError> for ParseOrLexError {
-    fn from(e: ParseError) -> Self {
-        Self::Parse(e)
-    }
-}
-
-impl From<LexicalError> for ParseOrLexError {
-    fn from(e: LexicalError) -> Self {
-        Self::Lexical(e)
-    }
-}
-
-impl<T> From<ParseError> for lalrpop_util::ParseError<usize, T, ParseOrLexError> {
-    fn from(e: ParseError) -> Self {
-        lalrpop_util::ParseError::User {
-            error: ParseOrLexError::Parse(e),
-        }
-    }
-}
-
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 pub struct ParseErrors {
     pub errors: Vec<ParseError>,
@@ -393,18 +334,6 @@ impl ParseErrors {
 
     pub fn no_errors(&self) -> bool {
         self.errors.is_empty()
-    }
-
-    pub(crate) fn from_recoverable(
-        errs: Vec<ErrorRecovery<usize, Token<'_>, ParseOrLexError>>,
-        file_id: FileId,
-    ) -> Self {
-        ParseErrors {
-            errors: errs
-                .into_iter()
-                .map(|e| ParseError::from_lalrpop(e.error, file_id))
-                .collect(),
-        }
     }
 }
 

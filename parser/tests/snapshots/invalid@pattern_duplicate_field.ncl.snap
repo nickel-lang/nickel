@@ -5,7 +5,109 @@ input_file: parser/resources/invalid/pattern_duplicate_field.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: Match(
+        Match {
+            branches: [
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Record(
+                            RecordPattern {
+                                patterns: [
+                                    FieldPattern {
+                                        matched_id: LocIdent {
+                                            ident: `a`,
+                                            pos: Original(
+                                                10..11
+                                            )
+                                        },
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        default: None,
+                                        pattern: Pattern {
+                                            data: Any(
+                                                LocIdent {
+                                                    ident: `a`,
+                                                    pos: Original(
+                                                        10..11
+                                                    )
+                                                }
+                                            ),
+                                            alias: None,
+                                            pos: Original(
+                                                10..11
+                                            )
+                                        },
+                                        pos: Original(
+                                            10..11
+                                        )
+                                    },
+                                    FieldPattern {
+                                        matched_id: LocIdent {
+                                            ident: `a`,
+                                            pos: Original(
+                                                13..14
+                                            )
+                                        },
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        default: None,
+                                        pattern: Pattern {
+                                            data: Any(
+                                                LocIdent {
+                                                    ident: `a`,
+                                                    pos: Original(
+                                                        13..14
+                                                    )
+                                                }
+                                            ),
+                                            alias: None,
+                                            pos: Original(
+                                                13..14
+                                            )
+                                        },
+                                        pos: Original(
+                                            13..14
+                                        )
+                                    }
+                                ],
+                                tail: Empty,
+                                pos: Original(
+                                    8..16
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            8..16
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Var(
+                            LocIdent {
+                                ident: `a`,
+                                pos: Original(
+                                    20..21
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            20..21
+                        )
+                    }
+                }
+            ]
+        }
+    ),
+    pos: Original(
+        0..23
+    )
+}
 
 ## Errors
 

@@ -33,12 +33,10 @@ incremental-experimental = ["nickel-lang-parser/incremental-experimental"]
 benchmark-ci = []
 
 [build-dependencies]
-lalrpop.workspace = true
 cxx-build = { workspace = true, optional = true }
 pkg-config = { workspace = true, optional = true }
 
 [dependencies]
-lalrpop-util.workspace = true
 regex.workspace = true
 simple-counter.workspace = true
 clap = { workspace = true, features = ["derive"], optional = true }

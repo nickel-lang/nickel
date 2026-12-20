@@ -6,18 +6,69 @@ input_file: parser/resources/inline/err/recover_match_branch_pattern.ncl
 ## Value
 
 Ast {
-    node: ParseError(
-        UnexpectedToken(
-            19..21,
-            [
-                "\"identifier\"",
-                "\"or\"",
-                "\"as\"",
-                "\"include\"",
-                "\"..\"",
-                "\"}\""
+    node: Match(
+        Match {
+            branches: [
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Enum(
+                            EnumPattern {
+                                tag: LocIdent {
+                                    ident: `A`,
+                                    pos: None
+                                },
+                                pattern: None,
+                                pos: Original(
+                                    8..10
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            8..10
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            1
+                        ),
+                        pos: Original(
+                            14..15
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Enum(
+                            EnumPattern {
+                                tag: LocIdent {
+                                    ident: `C`,
+                                    pos: None
+                                },
+                                pattern: None,
+                                pos: Original(
+                                    25..27
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            25..27
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            3
+                        ),
+                        pos: Original(
+                            31..32
+                        )
+                    }
+                }
             ]
-        )
+        }
     ),
     pos: Original(
         0..34
@@ -29,12 +80,9 @@ Ast {
 UnexpectedToken(
     19..21,
     [
-        "\"identifier\"",
-        "\"or\"",
-        "\"as\"",
-        "\"include\"",
-        "\"..\"",
-        "\"}\""
+        "identifier",
+        "`..`",
+        "`}`"
     ]
 )
   |

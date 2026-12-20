@@ -5,7 +5,22 @@ input_file: parser/resources/invalid/record_type_include.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: ParseError(
+        InvalidRecordType {
+            record_span: 0..30,
+            tail_span: Some(
+                23..28
+            ),
+            cause: HasInclude(
+                10..11
+            )
+        }
+    ),
+    pos: Original(
+        0..30
+    )
+}
 
 ## Errors
 

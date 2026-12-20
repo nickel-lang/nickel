@@ -1938,9 +1938,6 @@ impl IntoDiagnostics for ParseError {
             ParseError::UnexpectedToken(span, _expected) => Diagnostic::error()
                 .with_message("unexpected token")
                 .with_labels(vec![primary(&span)]),
-            ParseError::ExtraToken(span) => Diagnostic::error()
-                .with_message("superfluous unexpected token")
-                .with_labels(vec![primary(&span)]),
             ParseError::UnmatchedCloseBrace(span) => Diagnostic::error()
                 .with_message("unmatched closing brace \'}\'")
                 .with_labels(vec![primary(&span)]),

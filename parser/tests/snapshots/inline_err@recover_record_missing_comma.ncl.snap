@@ -33,23 +33,38 @@ Ast {
                     },
                     value: Some(
                         Ast {
-                            node: ParseError(
-                                UnexpectedToken(
-                                    10..11,
-                                    [
-                                        "\",\"",
-                                        "\";\"",
-                                        "\"}\""
-                                    ]
-                                )
-                            ),
+                            node: App {
+                                head: Ast {
+                                    node: Number(
+                                        1
+                                    ),
+                                    pos: Original(
+                                        6..7
+                                    )
+                                },
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `b`,
+                                                pos: Original(
+                                                    8..9
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            8..9
+                                        )
+                                    }
+                                ]
+                            },
                             pos: Original(
-                                6..13
+                                6..9
                             )
                         }
                     ),
                     pos: Original(
-                        2..13
+                        2..9
                     )
                 },
                 FieldDef {
@@ -101,9 +116,9 @@ Ast {
 UnexpectedToken(
     10..11,
     [
-        "\",\"",
-        "\";\"",
-        "\"}\""
+        "`,`",
+        "`;`",
+        "`}`"
     ]
 )
   |

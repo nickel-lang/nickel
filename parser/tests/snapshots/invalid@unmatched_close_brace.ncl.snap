@@ -5,7 +5,16 @@ input_file: parser/resources/invalid/unmatched_close_brace.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: ParseError(
+        UnmatchedCloseBrace(
+            0..1
+        )
+    ),
+    pos: Original(
+        0..0
+    )
+}
 
 ## Errors
 

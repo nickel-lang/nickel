@@ -18,19 +18,8 @@ Ast {
                                     UnexpectedToken(
                                         7..8,
                                         [
-                                            "\"identifier\"",
-                                            "\"or\"",
-                                            "\"as\"",
-                                            "\"include\"",
-                                            "\"\\\"\"",
-                                            "\"m%\\\"\"",
-                                            "\"symbolic string start\"",
-                                            "\"default\"",
-                                            "\"force\"",
-                                            "\"doc\"",
-                                            "\"optional\"",
-                                            "\"priority\"",
-                                            "\"not_exported\""
+                                            "identifier",
+                                            "string"
                                         ]
                                     )
                                 ),
@@ -69,19 +58,8 @@ Ast {
 UnexpectedToken(
     7..8,
     [
-        "\"identifier\"",
-        "\"or\"",
-        "\"as\"",
-        "\"include\"",
-        "\"\\\"\"",
-        "\"m%\\\"\"",
-        "\"symbolic string start\"",
-        "\"default\"",
-        "\"force\"",
-        "\"doc\"",
-        "\"optional\"",
-        "\"priority\"",
-        "\"not_exported\""
+        "identifier",
+        "string"
     ]
 )
   |

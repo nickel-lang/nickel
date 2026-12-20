@@ -17,17 +17,11 @@ Ast {
                 )
             },
             Ast {
-                node: ParseError(
-                    UnexpectedToken(
-                        6..7,
-                        [
-                            "\",\"",
-                            "\"]\""
-                        ]
-                    )
+                node: Number(
+                    2
                 ),
                 pos: Original(
-                    4..9
+                    4..5
                 )
             },
             Ast {
@@ -50,8 +44,8 @@ Ast {
 UnexpectedToken(
     6..7,
     [
-        "\",\"",
-        "\"]\""
+        "`,`",
+        "`]`"
     ]
 )
   |

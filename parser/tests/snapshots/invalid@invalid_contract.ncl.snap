@@ -5,7 +5,43 @@ input_file: parser/resources/invalid/invalid_contract.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: Annotated {
+        annot: Annotation {
+            typ: None,
+            contracts: [
+                Type {
+                    typ: Contract(
+                        Ast {
+                            node: ParseError(
+                                InvalidContract(
+                                    4..5
+                                )
+                            ),
+                            pos: Original(
+                                4..5
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        4..5
+                    )
+                }
+            ]
+        },
+        inner: Ast {
+            node: Number(
+                1
+            ),
+            pos: Original(
+                0..1
+            )
+        }
+    },
+    pos: Original(
+        0..5
+    )
+}
 
 ## Errors
 

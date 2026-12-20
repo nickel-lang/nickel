@@ -28,7 +28,6 @@ dashu-float.workspace = true
 dashu-int.workspace = true
 dashu-ratio.workspace = true
 indexmap.workspace = true
-lalrpop-util.workspace = true
 logos.workspace = true
 metrics = { workspace = true, optional = true }
 nickel-lang-vector.workspace = true
@@ -40,9 +39,6 @@ serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 toml_edit.workspace = true
 typed-arena.workspace = true
-
-[build-dependencies]
-lalrpop.workspace = true
 
 [dev-dependencies]
 assert_matches.workspace = true

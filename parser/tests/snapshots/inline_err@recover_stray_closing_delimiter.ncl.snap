@@ -33,23 +33,16 @@ Ast {
                     },
                     value: Some(
                         Ast {
-                            node: ParseError(
-                                UnexpectedToken(
-                                    8..9,
-                                    [
-                                        "\",\"",
-                                        "\";\"",
-                                        "\"}\""
-                                    ]
-                                )
+                            node: Number(
+                                1
                             ),
                             pos: Original(
-                                6..9
+                                6..7
                             )
                         }
                     ),
                     pos: Original(
-                        2..9
+                        2..7
                     )
                 },
                 FieldDef {
@@ -101,9 +94,9 @@ Ast {
 UnexpectedToken(
     8..9,
     [
-        "\",\"",
-        "\";\"",
-        "\"}\""
+        "`,`",
+        "`;`",
+        "`}`"
     ]
 )
   |

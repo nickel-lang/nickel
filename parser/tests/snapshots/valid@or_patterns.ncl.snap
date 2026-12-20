@@ -23,13 +23,13 @@ Ast {
                                                 },
                                                 pattern: None,
                                                 pos: Original(
-                                                    10..17
+                                                    10..14
                                                 )
                                             }
                                         ),
                                         alias: None,
                                         pos: Original(
-                                            10..17
+                                            10..14
                                         )
                                     },
                                     Pattern {
@@ -134,13 +134,13 @@ Ast {
                                                 },
                                                 pattern: None,
                                                 pos: Original(
-                                                    166..173
+                                                    166..170
                                                 )
                                             }
                                         ),
                                         alias: None,
                                         pos: Original(
-                                            166..173
+                                            166..170
                                         )
                                     },
                                     Pattern {
@@ -343,13 +343,13 @@ Ast {
                                                                     },
                                                                     pattern: None,
                                                                     pos: Original(
-                                                                        227..232
+                                                                        227..229
                                                                     )
                                                                 }
                                                             ),
                                                             alias: None,
                                                             pos: Original(
-                                                                227..232
+                                                                227..229
                                                             )
                                                         },
                                                         Pattern {
@@ -439,13 +439,13 @@ Ast {
                                                                 },
                                                                 pattern: None,
                                                                 pos: Original(
-                                                                    250..255
+                                                                    250..252
                                                                 )
                                                             }
                                                         ),
                                                         alias: None,
                                                         pos: Original(
-                                                            250..255
+                                                            250..252
                                                         )
                                                     },
                                                     Pattern {

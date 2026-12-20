@@ -87,19 +87,8 @@ Ast {
                         0
                     ),
                     [
-                        "\"identifier\"",
-                        "\"or\"",
-                        "\"as\"",
-                        "\"include\"",
-                        "\"\\\"\"",
-                        "\"m%\\\"\"",
-                        "\"symbolic string start\"",
-                        "\"default\"",
-                        "\"force\"",
-                        "\"doc\"",
-                        "\"optional\"",
-                        "\"priority\"",
-                        "\"not_exported\""
+                        "identifier",
+                        "string"
                     ]
                 )
             ),
@@ -121,19 +110,8 @@ UnexpectedEOF(
         0
     ),
     [
-        "\"identifier\"",
-        "\"or\"",
-        "\"as\"",
-        "\"include\"",
-        "\"\\\"\"",
-        "\"m%\\\"\"",
-        "\"symbolic string start\"",
-        "\"default\"",
-        "\"force\"",
-        "\"doc\"",
-        "\"optional\"",
-        "\"priority\"",
-        "\"not_exported\""
+        "identifier",
+        "string"
     ]
 )
   |
