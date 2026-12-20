@@ -1919,25 +1919,40 @@ is None but last_arrow_elem is Some"
     }
 }
 
+/// Describe the tokens that the parser expected, as in "expected `in` or `,`". Empty if the parser
+/// didn't say.
+fn describe_expected(expected: &[String]) -> String {
+    match expected {
+        [] => String::new(),
+        [single] => format!("expected {single}"),
+        [init @ .., last] => format!("expected {} or {last}", init.join(", ")),
+    }
+}
+
 impl IntoDiagnostics for ParseError {
     fn into_diagnostics(self, files: &mut Files) -> Vec<Diagnostic<FileId>> {
         let diagnostic = match self {
-            ParseError::UnexpectedEOF(file_id, _expected) => {
+            ParseError::UnexpectedEOF(file_id, expected) => {
                 let end = files.source_span(file_id).end;
                 Diagnostic::error()
                     .with_message(format!(
                         "unexpected end of file when parsing {}",
                         files.name(file_id).to_string_lossy()
                     ))
-                    .with_labels(vec![primary(&RawSpan {
-                        start: end,
-                        end,
-                        src_id: file_id,
-                    })])
+                    .with_labels(vec![
+                        primary(&RawSpan {
+                            start: end,
+                            end,
+                            src_id: file_id,
+                        })
+                        .with_message(describe_expected(&expected)),
+                    ])
             }
-            ParseError::UnexpectedToken(span, _expected) => Diagnostic::error()
+            ParseError::UnexpectedToken(span, expected) => Diagnostic::error()
                 .with_message("unexpected token")
-                .with_labels(vec![primary(&span)]),
+                .with_labels(vec![
+                    primary(&span).with_message(describe_expected(&expected)),
+                ]),
             ParseError::UnmatchedCloseBrace(span) => Diagnostic::error()
                 .with_message("unmatched closing brace \'}\'")
                 .with_labels(vec![primary(&span)]),
