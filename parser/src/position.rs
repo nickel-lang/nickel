@@ -96,11 +96,6 @@ impl RawSpan {
     pub fn contains(&self, pos: RawPos) -> bool {
         self.src_id == pos.src_id && (self.start..self.end).contains(&pos.index)
     }
-
-    /// Check whether this span contains another span.
-    pub fn contains_span(&self, other: RawSpan) -> bool {
-        self.src_id == other.src_id && self.start <= other.start && self.end >= other.end
-    }
 }
 
 impl From<RawSpan> for codespan::Span {
