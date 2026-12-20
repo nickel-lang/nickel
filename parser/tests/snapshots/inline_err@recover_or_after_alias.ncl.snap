@@ -1,0 +1,34 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_or_after_alias.ncl
+---
+## Value
+
+Ast {
+    node: ParseError(
+        UnexpectedToken(
+            23..24,
+            [
+                "\"if\"",
+                "\"=>\""
+            ]
+        )
+    ),
+    pos: Original(
+        0..40
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    23..24,
+    [
+        "\"if\"",
+        "\"=>\""
+    ]
+)
+  |
+1 | match { x or y @ 'A or z => 1, 'B => 2 }
+  |                        ^

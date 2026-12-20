@@ -1,0 +1,42 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_match_branch_pattern.ncl
+---
+## Value
+
+Ast {
+    node: ParseError(
+        UnexpectedToken(
+            19..21,
+            [
+                "\"identifier\"",
+                "\"or\"",
+                "\"as\"",
+                "\"include\"",
+                "\"..\"",
+                "\"}\""
+            ]
+        )
+    ),
+    pos: Original(
+        0..34
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    19..21,
+    [
+        "\"identifier\"",
+        "\"or\"",
+        "\"as\"",
+        "\"include\"",
+        "\"..\"",
+        "\"}\""
+    ]
+)
+  |
+1 | match { 'A => 1, { => 2, 'C => 3 }
+  |                    ^^

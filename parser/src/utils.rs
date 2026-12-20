@@ -11,8 +11,9 @@ use super::error::ParseError;
 use crate::{
     app,
     ast::{
-        pattern::bindings::Bindings as _,
+        pattern::{PatternData, bindings::Bindings as _},
         record::{FieldDef, FieldMetadata, Include},
+        typ::{EnumRow, EnumRows, Type, TypeUnr},
         *,
     },
     combine::CombineAlloc,
@@ -21,6 +22,7 @@ use crate::{
     identifier::LocIdent,
     position::{RawSpan, TermPos},
     primop_app,
+    typ::{EnumRowsF, TypeF, VarKind},
 };
 
 /// Distinguish between the standard string opening delimiter `"`, the multi-line string
@@ -380,20 +382,170 @@ pub fn mk_let<'ast>(
     Ok(alloc.let_block(bindings, body, rec))
 }
 
-pub fn mk_import_based_on_filename(
-    alloc: &AstAlloc,
-    path: String,
-    _span: RawSpan,
-) -> Result<Node<'_>, ParseError> {
+/// Build a top-level let-binding from the bindings of a `let`: an identifier, and its value with
+/// the annotation of the binding. The documentation of the binding is ignored. Return `None` unless
+/// there is a single binding, of a single identifier, which isn't recursive.
+pub(crate) fn mk_toplevel_let<'ast>(
+    alloc: &'ast AstAlloc,
+    rec: bool,
+    bindings: &[LetBinding<'ast>],
+) -> Option<(LocIdent, Ast<'ast>)> {
+    match bindings {
+        [binding] if !rec && binding.pattern.alias.is_none() => match binding.pattern.data {
+            PatternData::Any(id) => {
+                let annotation = binding.metadata.annotation.clone();
+                Some((id, annotation.attach_to_ast(alloc, binding.value.clone())))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Build the record that a symbolic string stands for, with its prefix and an array of its chunks.
+pub(crate) fn mk_symbolic_string<'ast>(
+    alloc: &'ast AstAlloc,
+    prefix: &str,
+    chunks: Vec<StringChunk<Ast<'ast>>>,
+) -> Node<'ast> {
+    let terms = chunks.into_iter().map(|chunk| match chunk {
+        StringChunk::Literal(_) => alloc.string_chunks(iter::once(chunk)).into(),
+        StringChunk::Expr(e, _) => e,
+    });
+
+    builder::Record::new()
+        .field("tag")
+        .value(alloc, builder::enum_tag("SymbolicString"))
+        .field("prefix")
+        .value(alloc, builder::enum_tag(prefix))
+        .field("fragments")
+        .value(alloc, alloc.array(terms))
+        .build(alloc)
+        .node
+}
+
+/// Split field declarations into field definitions and includes. Also returns an
+/// error for each duplicate include, which is dropped, and if fields are both defined and included.
+pub(crate) fn split_field_decls<'ast>(
+    decls: Vec<FieldDecl<'ast>>,
+) -> (Vec<FieldDef<'ast>>, Vec<Include<'ast>>, Vec<ParseError>) {
+    let mut errors = Vec::new();
+
+    // We expect `includes` to be much less common than field definitions, and `includes` to
+    // be at most a few fields.
+    let mut fields = Vec::with_capacity(decls.len());
+    let mut includes: Vec<Include<'ast>> = Vec::new();
+
+    // For now, we don't accept piecewise definitions involving both an include and a field
+    // definition. We maintain a set of definitions and includes that we've seen and check at
+    // the end that the intersection is empty.
+    //
+    // Note that `LocIdent`'s hash function doesn't take the location into account, only the
+    // identifier, which is what we want.
+    let mut defs_seen: HashSet<LocIdent> = HashSet::new();
+    let mut includes_seen: HashSet<LocIdent> = HashSet::new();
+
+    let multiple_decls =
+        |include_ident: &LocIdent, other_ident: &LocIdent| ParseError::MultipleFieldDecls {
+            ident: include_ident.ident(),
+            // unwrap(): positions are defined for freshly parsed identifiers.
+            include_span: include_ident.pos.unwrap(),
+            other_span: other_ident.pos.unwrap(),
+        };
+
+    let mut add_include = |include: Include<'ast>| {
+        if let Some(previous) = includes_seen.get(&include.ident) {
+            errors.push(multiple_decls(previous, &include.ident));
+        } else {
+            includes_seen.insert(include.ident);
+            includes.push(include);
+        }
+    };
+
+    for decl in decls {
+        match decl {
+            FieldDecl::Def(field_def) => {
+                defs_seen.extend(field_def.root_as_ident());
+                fields.push(field_def);
+            }
+            FieldDecl::Include(include) => add_include(include),
+            FieldDecl::IncludeList(list) => list.into_iter().for_each(&mut add_include),
+        }
+    }
+
+    let conflict = includes
+        .iter()
+        .find_map(|include| Some((&include.ident, defs_seen.get(&include.ident)?)));
+
+    if let Some((include, def)) = conflict {
+        errors.push(multiple_decls(include, def));
+    }
+
+    (fields, includes, errors)
+}
+
+/// Build the type `forall <vars>. <body>`, as nested `forall`s binding one variable each.
+pub(crate) fn mk_forall<'ast>(
+    alloc: &'ast AstAlloc,
+    vars: Vec<LocIdent>,
+    body: Type<'ast>,
+) -> TypeUnr<'ast> {
+    vars.into_iter()
+        .rev()
+        .fold(body, |acc, var| {
+            let pos = acc.pos;
+
+            Type {
+                typ: TypeF::Forall {
+                    var,
+                    // The variable kind will be determined during the `fix_type_vars` phase.
+                    // For now, we put an arbitrary one (which is also the default one for
+                    // unused type variables)
+                    var_kind: VarKind::Type,
+                    body: alloc.alloc(acc),
+                },
+                pos,
+            }
+        })
+        .typ
+}
+
+/// Build the type `[| <rows> ; <tail> |]`, as nested row extensions.
+pub(crate) fn mk_enum_type<'ast>(
+    alloc: &'ast AstAlloc,
+    rows: Vec<EnumRow<'ast>>,
+    tail: Option<LocIdent>,
+) -> TypeUnr<'ast> {
+    let tail = match tail {
+        Some(id) => EnumRowsF::TailVar(id),
+        None => EnumRowsF::Empty,
+    };
+
+    let rows = rows
+        .into_iter()
+        .rev()
+        .fold(tail, |erows, row| EnumRowsF::Extend {
+            row,
+            tail: alloc.enum_rows(erows),
+        });
+
+    TypeF::Enum(EnumRows(rows))
+}
+
+/// Build the import of the file `path`, whose format is given by its extension. Unknown extensions
+/// stand for Nickel.
+pub fn mk_import_based_on_filename(alloc: &AstAlloc, path: String) -> Node<'_> {
     let path = OsString::from(path);
     let format: Option<InputFormat> = InputFormat::from_path(&path);
 
     // Fall back to InputFormat::Nickel in case of unknown filename extension for backwards compatibility.
     let format = format.unwrap_or_default();
 
-    Ok(alloc.import_path(path, format))
+    alloc.import_path(path, format)
 }
 
+/// Build the import of the file `path` with an explicit format. Fails if `format`, which spans
+/// `span`, isn't a known format.
 pub fn mk_import_explicit(
     alloc: &AstAlloc,
     path: String,

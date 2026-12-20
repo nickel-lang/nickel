@@ -1,0 +1,17 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_invalid_contract.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+InvalidContract(
+    10..11
+)
+  |
+1 | { a = 1 | 2, b = 3 }
+  |           ^

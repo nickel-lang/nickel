@@ -1,0 +1,59 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_list_separator.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: Number(
+                    1
+                ),
+                pos: Original(
+                    1..2
+                )
+            },
+            Ast {
+                node: ParseError(
+                    UnexpectedToken(
+                        6..7,
+                        [
+                            "\",\"",
+                            "\"]\""
+                        ]
+                    )
+                ),
+                pos: Original(
+                    4..9
+                )
+            },
+            Ast {
+                node: Number(
+                    4
+                ),
+                pos: Original(
+                    11..12
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..13
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    6..7,
+    [
+        "\",\"",
+        "\"]\""
+    ]
+)
+  |
+1 | [1, 2 ; 3, 4]
+  |       ^

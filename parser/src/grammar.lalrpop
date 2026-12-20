@@ -301,9 +301,8 @@ UniTerm: UniTerm<'ast> = {
     "if" <cond: Term> "then" <e1: Term> "else" <e2: Term> =>
         UniTerm::from(alloc.if_then_else(cond, e1, e2)),
     <err: Error> => UniTerm::from(err),
-    "import" <l: @L> <s: StandardStaticString> <r: @R> =>? {
-        Ok(UniTerm::from(mk_import_based_on_filename(alloc, s, mk_span(src_id, l, r))?))
-    },
+    "import" <s: StandardStaticString> =>
+        UniTerm::from(mk_import_based_on_filename(alloc, s)),
     "import" <s: StandardStaticString> "as" <l: @L> <t: EnumTag> <r: @R> =>? {
         Ok(UniTerm::from(mk_import_explicit(alloc, s, t, mk_span(src_id, l, r))?))
     },

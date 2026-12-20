@@ -1,0 +1,17 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_lexical_error.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+InvalidEscapeSequence(
+    8..9
+)
+  |
+1 | { a = "\q", b = 1 }
+  |         ^

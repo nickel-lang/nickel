@@ -1,0 +1,23 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/record_type_include.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+InvalidRecordType {
+    record_span: 0..30,
+    tail_span: Some(
+        23..28
+    ),
+    cause: HasInclude(
+        10..11
+    )
+}
+  |
+1 | { include a, b : Number; Dyn }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

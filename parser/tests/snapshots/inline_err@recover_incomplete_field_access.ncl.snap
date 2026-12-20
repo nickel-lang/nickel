@@ -1,0 +1,141 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_incomplete_field_access.ncl
+---
+## Value
+
+Ast {
+    node: Let {
+        bindings: [
+            LetBinding {
+                pattern: Pattern {
+                    data: Any(
+                        LocIdent {
+                            ident: `r`,
+                            pos: Original(
+                                4..5
+                            )
+                        }
+                    ),
+                    alias: None,
+                    pos: Original(
+                        4..5
+                    )
+                },
+                metadata: LetMetadata {
+                    doc: None,
+                    annotation: Annotation {
+                        typ: None,
+                        contracts: []
+                    }
+                },
+                value: Ast {
+                    node: Record(
+                        Record {
+                            includes: [],
+                            field_defs: [
+                                FieldDef {
+                                    path: [
+                                        Ident(
+                                            LocIdent {
+                                                ident: `a`,
+                                                pos: Original(
+                                                    10..11
+                                                )
+                                            }
+                                        )
+                                    ],
+                                    metadata: FieldMetadata {
+                                        doc: None,
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        opt: false,
+                                        not_exported: false,
+                                        priority: Neutral
+                                    },
+                                    value: Some(
+                                        Ast {
+                                            node: Number(
+                                                1
+                                            ),
+                                            pos: Original(
+                                                14..15
+                                            )
+                                        }
+                                    ),
+                                    pos: Original(
+                                        10..15
+                                    )
+                                }
+                            ],
+                            open: false
+                        }
+                    ),
+                    pos: Original(
+                        8..17
+                    )
+                }
+            }
+        ],
+        body: Ast {
+            node: ParseError(
+                UnexpectedEOF(
+                    FileId(
+                        0
+                    ),
+                    [
+                        "\"identifier\"",
+                        "\"or\"",
+                        "\"as\"",
+                        "\"include\"",
+                        "\"\\\"\"",
+                        "\"m%\\\"\"",
+                        "\"symbolic string start\"",
+                        "\"default\"",
+                        "\"force\"",
+                        "\"doc\"",
+                        "\"optional\"",
+                        "\"priority\"",
+                        "\"not_exported\""
+                    ]
+                )
+            ),
+            pos: Original(
+                21..23
+            )
+        },
+        rec: false
+    },
+    pos: Original(
+        0..23
+    )
+}
+
+## Errors
+
+UnexpectedEOF(
+    FileId(
+        0
+    ),
+    [
+        "\"identifier\"",
+        "\"or\"",
+        "\"as\"",
+        "\"include\"",
+        "\"\\\"\"",
+        "\"m%\\\"\"",
+        "\"symbolic string start\"",
+        "\"default\"",
+        "\"force\"",
+        "\"doc\"",
+        "\"optional\"",
+        "\"priority\"",
+        "\"not_exported\""
+    ]
+)
+  |
+2 | 
+  | ^

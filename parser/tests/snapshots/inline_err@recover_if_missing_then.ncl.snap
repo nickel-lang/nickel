@@ -1,0 +1,32 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_if_missing_then.ncl
+---
+## Value
+
+Ast {
+    node: ParseError(
+        UnexpectedToken(
+            7..11,
+            [
+                "\"then\""
+            ]
+        )
+    ),
+    pos: Original(
+        0..13
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    7..11,
+    [
+        "\"then\""
+    ]
+)
+  |
+1 | if x 1 else 2
+  |        ^^^^

@@ -1,0 +1,38 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_enum_type.ncl
+---
+## Value
+
+Ast {
+    node: ParseError(
+        UnexpectedToken(
+            11..12,
+            [
+                "\"raw enum tag\"",
+                "\"'\\\"\"",
+                "\";\"",
+                "\"|]\""
+            ]
+        )
+    ),
+    pos: Original(
+        0..19
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    11..12,
+    [
+        "\"raw enum tag\"",
+        "\"'\\\"\"",
+        "\";\"",
+        "\"|]\""
+    ]
+)
+  |
+1 | x : [| 'a, 1, 'b |]
+  |            ^
