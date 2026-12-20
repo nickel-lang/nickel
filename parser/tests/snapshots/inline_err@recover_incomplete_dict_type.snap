@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedToken(8..9, ["\":\"", "\"|\""])
+  |
+1 | x | { _ }
+  |         ^

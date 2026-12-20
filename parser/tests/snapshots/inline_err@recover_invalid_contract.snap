@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+InvalidContract(10..11)
+  |
+1 | { a = 1 | 2, b = 3 }
+  |           ^

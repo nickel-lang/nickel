@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedToken(23..24, ["\"if\"", "\"=>\""])
+  |
+1 | match { x or y @ 'A or z => 1, 'B => 2 }
+  |                        ^

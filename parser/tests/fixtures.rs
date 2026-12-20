@@ -5,6 +5,9 @@
 //! - `valid/`: inputs that must parse without errors.
 //! - `invalid/`: inputs that must report at least one error.
 //!
+//! Small invalid inputs can also be written as comments in the parser's source code, next to the
+//! code they exercise (see [common::inline]).
+//!
 //! Each fixture is parsed as a term, unless its first line is a comment selecting another entry
 //! point, such as `# entry: fixed_type` (see [Entry::from_header]).
 //!
@@ -20,7 +23,10 @@ use std::{fmt::Write as _, fs, ops::Range, path::Path};
 
 use nickel_lang_parser::{ast::AstAlloc, error::ParseError, files::Files, position::RawSpan};
 
-use common::parsers::{self, Entry, Outcome};
+use common::{
+    inline,
+    parsers::{self, Entry, Outcome},
+};
 
 fn parse_fixture(path: &Path) -> (String, Entry, Outcome) {
     let source = fs::read_to_string(path).unwrap();
@@ -65,6 +71,28 @@ fn invalid() {
             insta::assert_snapshot!("invalid", render_errors(&source, &outcome.errors));
         });
     });
+}
+
+#[test]
+fn inline_err() {
+    for test in inline::collect() {
+        let file_id = Files::empty().add(test.name.as_str(), test.source.clone());
+        let outcome = parsers::parse(&AstAlloc::new(), file_id, Entry::Term, &test.source);
+
+        assert!(
+            !outcome.errors.is_empty(),
+            "{}: expected at least one parse error, got none",
+            test.name
+        );
+
+        insta::with_settings!({
+            snapshot_suffix => test.name,
+            omit_expression => true,
+            prepend_module_to_snapshot => false,
+        }, {
+            insta::assert_snapshot!("inline_err", render_errors(&test.source, &outcome.errors));
+        });
+    }
 }
 
 /// List the errors, each followed by an excerpt of the source.

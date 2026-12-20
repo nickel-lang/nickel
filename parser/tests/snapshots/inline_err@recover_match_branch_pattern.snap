@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedToken(19..21, ["\"identifier\"", "\"or\"", "\"as\"", "\"include\"", "\"..\"", "\"}\""])
+  |
+1 | match { 'A => 1, { => 2, 'C => 3 }
+  |                    ^^
