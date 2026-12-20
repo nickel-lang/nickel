@@ -129,6 +129,7 @@ sha2 = "0.11"
 similar = "3"
 simple-counter = "0.1"
 smallvec = "1"
+stacker = { version = "0.1.24", default-features = false }
 strip-ansi-escapes = "0.2"
 termimad = "0.34"
 test-generator = "0.3"

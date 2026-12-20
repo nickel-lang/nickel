@@ -34,6 +34,9 @@
 //! At most one syntax error is reported at a given position. The lexer stops at the first lexical
 //! error, so no syntax error is reported after it.
 //!
+//! The parser doesn't limit how deeply constructs can be nested: it allocates more stack when
+//! needed.
+//!
 //! # Modules
 //!
 //! The grammar and the internals of the parser are documented in private modules.
