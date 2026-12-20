@@ -260,6 +260,21 @@ pub fn mk_access<'ast>(alloc: &'ast AstAlloc, access: Ast<'ast>, root: Ast<'ast>
     }
 }
 
+/// The stack space that must be left for [ensure_stack] to stay on the current stack. It must cover
+/// what is used between two nested calls. In debug builds, that's up to 40 KB for a level of nesting,
+/// and 160 KB to parse the first number literal.
+const STACK_RED_ZONE: usize = 256 * 1024;
+
+/// The size of the stacks allocated by [ensure_stack].
+const STACK_SIZE: usize = 1024 * 1024;
+
+/// Run `f`, on a newly allocated stack if the current one is almost full. Recursive functions whose
+/// depth depends on the input use this to avoid stack overflows. On platforms that `stacker` doesn't
+/// support, this just runs `f`.
+pub(crate) fn ensure_stack<T>(f: impl FnOnce() -> T) -> T {
+    stacker::maybe_grow(STACK_RED_ZONE, STACK_SIZE, f)
+}
+
 /// Make a span from parser byte offsets.
 pub fn mk_span(src_id: FileId, l: usize, r: usize) -> RawSpan {
     RawSpan {

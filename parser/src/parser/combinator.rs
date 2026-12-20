@@ -15,10 +15,24 @@ use crate::{
     position::{RawSpan, TermPos},
     typ::TypeF,
     uniterm::UniTerm,
-    utils::{mk_pos, mk_span},
+    utils::{ensure_stack, mk_pos, mk_span},
 };
 
 impl<'ast> Parser<'_, 'ast, '_> {
+    // ---------------------------------------------------------------------------------------
+    // Recursion
+    // ---------------------------------------------------------------------------------------
+
+    /// Run `f`, on a new stack if the current one is almost full, so that deeply nested input
+    /// doesn't overflow it (see [ensure_stack]).
+    ///
+    /// Every cycle of the grammar must go through this function. It's called by
+    /// [Self::delimited], by [Self::term], for the operands of operators and for the body of a
+    /// `forall`, which is enough: the other rules that recurse do it through one of those.
+    pub(super) fn with_recursion<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        ensure_stack(|| f(self))
+    }
+
     // ---------------------------------------------------------------------------------------
     // Delimiters and optional parts
     // ---------------------------------------------------------------------------------------
@@ -32,7 +46,7 @@ impl<'ast> Parser<'_, 'ast, '_> {
         f: impl FnOnce(&mut Self) -> ParseResult<T>,
     ) -> ParseResult<T> {
         self.expect(opening)?;
-        self.terminated(closing, f)
+        self.with_recursion(|p| p.terminated(closing, f))
     }
 
     /// Parse `f terminator`, for a construct that ends with a closing delimiter or a keyword, such

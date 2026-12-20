@@ -80,6 +80,12 @@
 //! all the constructs that end there tend to complain. This also silences the errors after a
 //! lexical error, which are all at the same position.
 //!
+//! # Nesting
+//!
+//! The parser recurses on nested constructs, and allocates more stack when needed (see
+//! `Parser::with_recursion`). A rule that adds a new way to recurse must take part in this, and be
+//! added to `parser/tests/nesting.rs`.
+//!
 //! # Positions
 //!
 //! Positions are attached in very specific places, inherited from the previous LALRPOP-based
