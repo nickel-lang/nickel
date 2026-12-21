@@ -26,6 +26,13 @@ Since some tests require specifying paths from the command line, `main.rs` sets
 the current working directory of the Nickel process to be the directory where
 this README lies.
 
+## Line numbers of the standard library
+
+Errors often point into the standard library. In snapshots, its line numbers
+are replaced with `#`, and the margin of excerpts has a fixed width (see
+`hide_stdlib_lines` in `main.rs`), so that adding or removing lines in
+`core/stdlib` doesn't change them.
+
 ## What to do if a snapshot test fails
 
 1. Run `cargo insta review`.
