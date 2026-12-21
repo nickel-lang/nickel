@@ -461,11 +461,13 @@ fn merge_fields<'a, C: Cache, I: DoubleEndedIterator<Item = &'a LocIdent> + Clon
         metadata: metadata1,
         value: value1,
         pending_contracts: pending_contracts1,
+        ..
     } = field1;
     let Field {
         metadata: metadata2,
         value: value2,
         pending_contracts: pending_contracts2,
+        ..
     } = field2;
 
     let metadata1 = metadata1.into_inner();
@@ -527,6 +529,7 @@ fn merge_fields<'a, C: Cache, I: DoubleEndedIterator<Item = &'a LocIdent> + Clon
         .into(),
         value,
         pending_contracts,
+        value_with_contracts: None,
     })
 }
 
@@ -649,6 +652,7 @@ impl RevertClosurize for Field {
             metadata: self.metadata,
             value,
             pending_contracts,
+            value_with_contracts: None,
         }
     }
 }

@@ -256,6 +256,7 @@ where
             value,
             metadata: Combine::combine(field1.metadata, field2.metadata),
             pending_contracts: vec![],
+            value_with_contracts: None,
         }
     }
 

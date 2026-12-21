@@ -599,6 +599,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
 
         if let Some(value) = field.value_with_pending_contracts() {
             field.value = Some(self.eval_closure(Closure { value, env })?.value);
+            field.value_with_contracts = None;
         }
 
         Ok(field)
@@ -1002,6 +1003,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                                     ),
                                     metadata: incl.metadata.clone().into(),
                                     pending_contracts: Vec::new(),
+                                    value_with_contracts: None,
                                 };
 
                                 Ok((
@@ -1042,8 +1044,15 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                         pos_idx,
                     );
 
-                    for rt in static_part.fields.values_mut() {
+                    for (rt, (_, value_with_contracts)) in
+                        static_part.fields.values_mut().zip(&rec_env)
+                    {
                         fixpoint::patch_field(&mut self.context.cache, rt, &rec_env);
+                        // The recursive environment holds the fields with their pending contracts
+                        // applied: share them with accesses from outside the record.
+                        if rt.value.is_some() && !rt.pending_contracts.is_empty() {
+                            rt.value_with_contracts = Some(value_with_contracts.clone().into());
+                        }
                     }
 
                     #[cfg(feature = "incremental-experimental")]
@@ -1083,6 +1092,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                                 metadata,
                                 value,
                                 pending_contracts,
+                                ..
                             } = field;
 
                             let extend = mk_term::op2(
