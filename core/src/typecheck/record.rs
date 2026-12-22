@@ -186,6 +186,19 @@ impl<'ast> ShallowRecord<'ast> {
         } = root_ty
         {
             // Checking mode for a dictionary
+            for id in self
+                .stat_fields
+                .keys()
+                .chain(includes.iter().map(|incl| &incl.ident))
+            {
+                // We don't bind recursive fields in the term environment used to check for
+                // contract. See [^term-env-rec-bindings] in `./mod.rs`.
+                ctxt.inner
+                    .type_env
+                    .insert(id.ident(), (*type_fields).clone());
+                visitor.visit_ident(id, (*type_fields).clone());
+            }
+
             for (_, field) in self.stat_fields.iter() {
                 field.check(state, ctxt.inner.clone(), visitor, (*type_fields).clone())?;
             }
@@ -225,7 +238,7 @@ impl<'ast> ShallowRecord<'ast> {
             for (id, field) in &self.stat_fields {
                 let uty_apprt = field.apparent_type(
                     state.ast_alloc,
-                    Some(&ctxt.outer.type_env),
+                    self.apparent_type_env(field, &ctxt.outer.type_env),
                     Some(state.resolver),
                 );
 
@@ -343,6 +356,22 @@ impl<'ast> ShallowRecord<'ast> {
         }
     }
 
+    /// Returns the environment to use for the apparent type of `field`. If the value of the field
+    /// is a reference to another field of this record, there is none: the outer environment might
+    /// bind an unrelated variable with the same name.
+    fn apparent_type_env<'env>(
+        &self,
+        field: &ResolvedField<'ast>,
+        outer: &'env TypeEnv<'ast>,
+    ) -> Option<&'env TypeEnv<'ast>> {
+        match field.defs.as_slice() {
+            [def] if matches!(&def.value, Some(Ast { node: Node::Var(id), .. }) if self.stat_fields.contains_key(id)) => {
+                None
+            }
+            _ => Some(outer),
+        }
+    }
+
     /// Generates a [RecordContext] for this shallow record in walk mode.
     fn walk_ctxt<V: TypecheckVisitor<'ast>>(
         &self,
@@ -355,7 +384,11 @@ impl<'ast> ShallowRecord<'ast> {
 
         for (id, field) in self.stat_fields.iter() {
             let field_type = UnifType::from_apparent_type(
-                field.apparent_type(state.ast_alloc, Some(&outer.type_env), Some(state.resolver)),
+                field.apparent_type(
+                    state.ast_alloc,
+                    self.apparent_type_env(field, &outer.type_env),
+                    Some(state.resolver),
+                ),
                 &outer.term_env,
             );
 
