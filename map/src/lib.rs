@@ -273,14 +273,14 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
     }
 
     pub fn insert(&self, key: K, value: V, hash: u64) -> Update<Self> {
-        self.insert_level(key, value, LeveledHash { hash, shift: 0 })
+        self.insert_at_level(key, value, LeveledHash { hash, shift: 0 })
     }
 
-    fn insert_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Self> {
+    fn insert_at_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Self> {
         match self {
-            Node::Bitmap(bitmap_node) => bitmap_node.insert_level(key, value, hash),
-            Node::Collision(collision_node) => collision_node.insert_level(key, value, hash),
-            Node::Array(array_node) => array_node.insert_level(key, value, hash),
+            Node::Bitmap(bitmap_node) => bitmap_node.insert_at_level(key, value, hash),
+            Node::Collision(collision_node) => collision_node.insert_at_level(key, value, hash),
+            Node::Array(array_node) => array_node.insert_at_level(key, value, hash),
         }
     }
 
@@ -313,7 +313,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> CollisionNode<K, V, 32> {
             .find_map(|entry| (key == &entry.key).then_some(&entry.value))
     }
 
-    pub fn insert_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Node<K, V, 32>> {
+    pub fn insert_at_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Node<K, V, 32>> {
         // The entry will be part of this collision node.
         if hash.hash == self.0.hash {
             // The key is already present, we need to overwrite it.
@@ -370,7 +370,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> CollisionNode<K, V, 32> {
                 // We create a singleton bitmap node with the collision node in it, and call
                 // `insert` recursively.
                 Node::Collision(self.clone())
-                    .insert_level(key, value, hash.shift())
+                    .insert_at_level(key, value, hash.shift())
                     .map(|node| Node::singleton_node(node, index_node))
             } else {
                 Update::Updated {
@@ -425,12 +425,12 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> ArrayNode<K, V, 32> {
             .get_level(key, hash.shift())
     }
 
-    pub fn insert_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Node<K, V, 32>> {
+    pub fn insert_at_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Node<K, V, 32>> {
         let index = hash.index();
 
         if let Some(node) = &self.0.data[index] {
             // The slot is taken. We insert into the child node recursively.
-            node.insert_level(key, value, hash.shift())
+            node.insert_at_level(key, value, hash.shift())
                 .map(|child| Node::Array(self.with_child_at(self.0.count, index, Some(child))))
         } else {
             // The slot is free: we create a singleton node and return a copy of this array node
@@ -557,7 +557,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         self.0.bitmap & (1 << index) == 0
     }
 
-    fn insert_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Node<K, V, 32>> {
+    fn insert_at_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Node<K, V, 32>> {
         let index = hash.index();
 
         // If the slot is not taken, we create a copy of this node with the new entry inserted at
@@ -573,7 +573,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
             // If there is already a node, we insert then entry recursively in this node, and create
             // a copy with the original splot replaced with the result.
             NodeSlot::Node(node) => node
-                .insert_level(key, value, hash.shift())
+                .insert_at_level(key, value, hash.shift())
                 .map(|with_entry| {
                     Node::Bitmap(self.with_child_replaced(NodeSlot::Node(with_entry), index))
                 }),
