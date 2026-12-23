@@ -50,8 +50,10 @@ nickel-lang-git = { version = "0.3.0", path = "./git" }
 nickel-lang-package = { version = "0.8.0", path = "./package" }
 nickel-lang-parser = { version = "0.4.0", path = "./parser" }
 nickel-lang-vector = { version = "0.2.0", path = "./vector" }
-nickel-lang-utils = { version = "0.1.0", path = "./utils" }
-lsp-harness = { version = "0.1.0", path = "./lsp/lsp-harness" }
+# These two crates are only used as dev-dependencies (tests, benchmarks, etc.)
+# and are never published to crates.io.
+nickel-lang-utils = { path = "./utils" }
+lsp-harness = { path = "./lsp/lsp-harness" }
 
 # The nix flake pulls in wasm-bindgen tooling based on the version in Cargo.lock,
 # and it needs to know a hash. This means that if Cargo.lock gets updated, the
