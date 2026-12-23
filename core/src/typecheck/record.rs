@@ -235,24 +235,6 @@ impl<'ast> ShallowRecord<'ast> {
             //  the end of the day, it's simpler to skip unneeded unifications.
             let mut need_unif_step = HashSet::new();
 
-            for (id, field) in &self.stat_fields {
-                let uty_apprt = field.apparent_type(
-                    state.ast_alloc,
-                    self.apparent_type_env(field, &ctxt.outer.type_env),
-                    Some(state.resolver),
-                );
-
-                // `Approximated` corresponds to the case where the type isn't obvious (annotation
-                // or constant), and thus to case 2. above
-                if let ApparentType::Approximated(_) = uty_apprt {
-                    need_unif_step.insert(*id);
-                }
-
-                let uty = apparent_or_infer(state, uty_apprt, &ctxt.outer, true);
-                ctxt.inner.type_env.insert(id.ident(), uty.clone());
-                visitor.visit_ident(id, uty);
-            }
-
             for incl in includes.iter() {
                 let ty_outer = ctxt.outer.get_type(incl.ident)?;
 
@@ -286,6 +268,44 @@ impl<'ast> ShallowRecord<'ast> {
 
                 visitor.visit_ident(&incl.ident, uty.clone());
                 ctxt.inner.type_env.insert(incl.ident.ident(), uty);
+            }
+
+            // The recursive environment is built in two steps. First, we bind each field to a fresh
+            // unification variable. The recursive fields then shadow the variables of the outer
+            // environment before we look at any apparent type.
+            for id in self.stat_fields.keys() {
+                let uty = state.table.fresh_type_uvar(ctxt.outer.var_level);
+                ctxt.inner.type_env.insert(id.ident(), uty);
+            }
+
+            // Then, we refine the environment whenever a better apparent type is available. We use
+            // the environment from the first step for all fields, so that the result doesn't depend
+            // on the order of the fields.
+            let shadowed_env = ctxt.inner.type_env.clone();
+
+            for (id, field) in &self.stat_fields {
+                let uty = match field.apparent_type(
+                    state.ast_alloc,
+                    Some(&shadowed_env),
+                    Some(state.resolver),
+                ) {
+                    // Those correspond to the case where the type isn't obvious (annotation or
+                    // constant), and thus to case 2. above. `FromEnv` with a unification variable
+                    // is typically a reference to another field of this record.
+                    ApparentType::Approximated(_)
+                    | ApparentType::FromEnv(UnifType::UnifVar { .. }) => {
+                        need_unif_step.insert(*id);
+                        // unwrap(): we've just bound all the fields in this environment.
+                        shadowed_env.get(&id.ident()).cloned().unwrap()
+                    }
+                    uty_apprt => {
+                        let uty = apparent_or_infer(state, uty_apprt, &ctxt.outer, true);
+                        ctxt.inner.type_env.insert(id.ident(), uty.clone());
+                        uty
+                    }
+                };
+
+                visitor.visit_ident(id, uty);
             }
 
             // We build a vector of unification variables representing the type of the fields of
@@ -356,47 +376,58 @@ impl<'ast> ShallowRecord<'ast> {
         }
     }
 
-    /// Returns the environment to use for the apparent type of `field`. If the value of the field
-    /// is a reference to another field of this record, there is none: the outer environment might
-    /// bind an unrelated variable with the same name.
-    fn apparent_type_env<'env>(
-        &self,
-        field: &ResolvedField<'ast>,
-        outer: &'env TypeEnv<'ast>,
-    ) -> Option<&'env TypeEnv<'ast>> {
-        match field.defs.as_slice() {
-            [def] if matches!(&def.value, Some(Ast { node: Node::Var(id), .. }) if self.stat_fields.contains_key(id)) => {
-                None
-            }
-            _ => Some(outer),
-        }
-    }
-
     /// Generates a [RecordContext] for this shallow record in walk mode.
     fn walk_ctxt<V: TypecheckVisitor<'ast>>(
         &self,
         state: &mut State<'ast, '_>,
         ctxt: Context<'ast>,
+        includes: &'ast [Include<'ast>],
         visitor: &mut V,
-    ) -> RecordContext<'ast> {
-        let outer = ctxt.clone();
-        let mut inner = ctxt;
+    ) -> Result<RecordContext<'ast>, TypecheckError> {
+        let mut ctxt = RecordContext::from_outer(ctxt);
+
+        for incl in includes.iter() {
+            // If the include expression has an annotation, we need to add this information to the
+            // recursive environment (inner). Otherwise, other fields referring to the included
+            // expression will transparently find the identifier in the outer environment (which is
+            // included in the inner environment), in which case we don't have to do anything.
+            //
+            // If the annotation is a static type annotation, the call to `Include::walk_split`
+            // will handle additional checks.
+            let ty = if let ApparentType::Annotated(ty) =
+                incl.apparent_type(state.ast_alloc, Some(&ctxt.outer.type_env), None)
+            {
+                UnifType::from_type(ty, &ctxt.outer.term_env)
+            } else {
+                ctxt.outer.get_type(incl.ident)?
+            };
+
+            visitor.visit_ident(&incl.ident, ty.clone());
+            ctxt.inner.type_env.insert(incl.ident.ident(), ty);
+        }
+
+        // As in `check_stat`, the fields must shadow the outer environment before we look at any
+        // apparent type. We don't infer types in walk mode, so we use `Dyn` as a first
+        // approximation.
+        for id in self.stat_fields.keys() {
+            ctxt.inner
+                .type_env
+                .insert(id.ident(), UnifType::concrete(TypeF::Dyn));
+        }
+
+        let shadowed_env = ctxt.inner.type_env.clone();
 
         for (id, field) in self.stat_fields.iter() {
             let field_type = UnifType::from_apparent_type(
-                field.apparent_type(
-                    state.ast_alloc,
-                    self.apparent_type_env(field, &outer.type_env),
-                    Some(state.resolver),
-                ),
-                &outer.term_env,
+                field.apparent_type(state.ast_alloc, Some(&shadowed_env), Some(state.resolver)),
+                &ctxt.outer.term_env,
             );
 
             visitor.visit_ident(id, field_type.clone());
-            inner.type_env.insert(id.ident(), field_type);
+            ctxt.inner.type_env.insert(id.ident(), field_type);
         }
 
-        RecordContext { inner, outer }
+        Ok(ctxt)
     }
 }
 
@@ -472,29 +503,11 @@ impl<'ast> Walk<'ast> for &ResolvedRecord<'ast> {
         ctxt: Context<'ast>,
         visitor: &mut V,
     ) -> Result<(), TypecheckError> {
-        let mut ctxt = self.content.walk_ctxt(state, ctxt, visitor);
+        let ctxt = self
+            .content
+            .walk_ctxt(state, ctxt, self.includes, visitor)?;
 
         for incl in self.includes.iter() {
-            // If the include expression has an annotation, we need to add this information to the
-            // recursive environment (inner). Otherwise, other fields referring to the included
-            // expression will transparently find the identifier in the outer environment (which is
-            // included in the inner environment), in which case we don't have to do anything.
-            //
-            // If the annotation is a static type annotation, the call to `Include::walk_split`
-            // below will handle additional checks.
-            let ty = if let ApparentType::Annotated(ty) =
-                incl.apparent_type(state.ast_alloc, Some(&ctxt.outer.type_env), None)
-            {
-                let ty = UnifType::from_type(ty, &ctxt.outer.term_env);
-                ctxt.inner.type_env.insert(incl.ident.ident(), ty.clone());
-                ty
-            } else {
-                ctxt.outer.get_type(incl.ident)?
-            };
-
-            visitor.visit_ident(&incl.ident, ty.clone());
-            ctxt.inner.type_env.insert(incl.ident.ident(), ty);
-
             incl.walk_split(state, ctxt.clone(), visitor)?;
         }
 
@@ -551,7 +564,7 @@ impl<'ast> Walk<'ast> for &ShallowRecord<'ast> {
         ctxt: Context<'ast>,
         visitor: &mut V,
     ) -> Result<(), TypecheckError> {
-        let ctxt = self.walk_ctxt(state, ctxt, visitor);
+        let ctxt = self.walk_ctxt(state, ctxt, &[], visitor)?;
         self.walk_split(state, ctxt, visitor)
     }
 }
