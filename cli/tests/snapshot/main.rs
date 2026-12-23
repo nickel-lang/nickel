@@ -2,11 +2,13 @@ use nickel_lang_utils::{
     annotated_test::{TestCase, read_annotated_test_case},
     project_root::project_root,
 };
+use regex::Regex;
 use serde::Deserialize;
 use std::{
     ffi::{OsStr, OsString},
     path::PathBuf,
     process::{Command, Output},
+    sync::LazyLock,
 };
 use test_generator::test_resources;
 
@@ -202,18 +204,60 @@ impl<'a> NickelInvocation<'a> {
     fn snapshot(self) -> (String, String) {
         let output = self.run();
         fn as_string(v: Vec<u8>) -> String {
-            String::from_utf8(v).expect("Output should be utf8")
+            hide_stdlib_lines(&String::from_utf8(v).expect("Output should be utf8"))
         }
         (as_string(output.stdout), as_string(output.stderr))
     }
 
     fn snapshot_stderr(self) -> String {
-        String::from_utf8(self.run().stderr).expect("Output should be utf8")
+        self.snapshot().1
     }
 
     fn snapshot_stdout(self) -> String {
-        String::from_utf8(self.run().stdout).expect("Output should be utf8")
+        self.snapshot().0
     }
+}
+
+/// Width of the line-number column in outputs with stdlib excerpts.
+const MARGIN_WIDTH: usize = 5;
+
+/// Hide the line numbers of the standard library, so that snapshots don't change whenever lines are
+/// added to or removed from it. Margin is realigned to a fixed width.
+fn hide_stdlib_lines(output: &str) -> String {
+    static HEADER: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(┌─ <stdlib/[^>]+>):\d+:").unwrap());
+    static MARGIN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^ *(?<number>\d*)(?<rest> (?:│|·|=|┌─).*)$").unwrap());
+
+    if !output.contains("┌─ <stdlib/") {
+        return output.to_owned();
+    }
+
+    let mut in_stdlib = false;
+    let mut lines = Vec::new();
+
+    for line in output.split('\n') {
+        let Some(caps) = MARGIN.captures(line) else {
+            lines.push(line.to_owned());
+            continue;
+        };
+        let (number, rest) = (&caps["number"], &caps["rest"]);
+
+        // Each excerpt opens with a `┌─ <file>` header.
+        if rest.starts_with(" ┌─") {
+            in_stdlib = rest.starts_with(" ┌─ <stdlib/");
+        }
+
+        let number = if in_stdlib && !number.is_empty() {
+            "#"
+        } else {
+            number
+        };
+        let rest = HEADER.replace(rest, "$1:#:");
+        lines.push(format!("{number:>MARGIN_WIDTH$}{rest}"));
+    }
+
+    lines.join("\n")
 }
 
 #[derive(Deserialize)]
