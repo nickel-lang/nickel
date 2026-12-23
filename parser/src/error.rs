@@ -310,18 +310,28 @@ impl ParseError {
         )
     }
 
-    pub fn from_yaml(error: saphyr_parser::ScanError, file_id: Option<FileId>) -> Self {
+    pub fn from_yaml(
+        error: saphyr_parser::ScanError,
+        input: &str,
+        file_id: Option<FileId>,
+    ) -> Self {
         use codespan::{ByteIndex, ByteOffset};
 
-        let start = ByteIndex::from(error.marker().index() as u32);
+        let mut chars = input.char_indices().skip(error.marker().index());
+        let (start, end) = match chars.next() {
+            Some((start, ch)) => (
+                ByteIndex::from(start as u32),
+                ByteIndex::from((start + ch.len_utf8()) as u32),
+            ),
+            None => {
+                let end = ByteIndex::from(input.len() as u32);
+                (end, end + ByteOffset::from(1))
+            }
+        };
         ParseError::ExternalFormatError(
             String::from("yaml"),
             error.to_string(),
-            file_id.map(|src_id| RawSpan {
-                src_id,
-                start,
-                end: start + ByteOffset::from(1),
-            }),
+            file_id.map(|src_id| RawSpan { src_id, start, end }),
         )
     }
 

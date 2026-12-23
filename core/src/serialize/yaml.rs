@@ -32,15 +32,17 @@ use crate::{
     traverse::Traverse,
 };
 
+fn char_to_byte(index: usize, char_index_map: &[usize]) -> ByteIndex {
+    ByteIndex::from(char_index_map.get(index).copied().unwrap_or(index) as u32)
+}
+
 fn mk_pos(file_id: Option<FileId>, start: usize, end: usize, char_index_map: &[usize]) -> TermPos {
-    let start_byte = char_index_map.get(start).copied().unwrap_or(start);
-    let end_byte = char_index_map.get(end).copied().unwrap_or(end);
     file_id
         .map(|src_id| {
             TermPos::Original(RawSpan {
                 src_id,
-                start: ByteIndex::from(start_byte as u32),
-                end: ByteIndex::from(end_byte as u32),
+                start: char_to_byte(start, char_index_map),
+                end: char_to_byte(end, char_index_map),
             })
         })
         .unwrap_or_default()
@@ -492,7 +494,7 @@ impl<'input, 'ast> SpannedEventReceiver<'input> for Loader<'ast> {
                 self.doc_stack.push((node, anchor_id));
             }
             SequenceEnd | MappingEnd => {
-                let end_idx = ByteIndex::from(span.end.index() as u32);
+                let end_idx = char_to_byte(span.end.index(), &self.char_index_map);
                 let (node, anchor_id) = self.doc_stack.pop().unwrap();
                 let node = node.with_end_pos(end_idx);
                 self.push_node(node, anchor_id);
@@ -651,12 +653,16 @@ fn load<'ast>(
         doc_stack: Default::default(),
         docs: Default::default(),
         err: Default::default(),
-        char_index_map: s.char_indices().map(|(byte_idx, _)| byte_idx).collect(),
+        char_index_map: s
+            .char_indices()
+            .map(|(byte_idx, _)| byte_idx)
+            .chain(std::iter::once(s.len()))
+            .collect(),
     };
     let mut parser = Parser::new(BufferedInput::new(s.chars()));
     parser
         .load(&mut loader, true)
-        .map_err(|e| ParseError::from_yaml(e, file_id))?;
+        .map_err(|e| ParseError::from_yaml(e, s, file_id))?;
     if let Some(e) = loader.err {
         return Err(e);
     }
@@ -923,5 +929,65 @@ foo: &ref
                 "{invalid} should be rejected"
             );
         }
+    }
+
+    #[test]
+    fn multibyte_utf8_spans() {
+        let mut files = crate::files::Files::empty();
+        let alloc = AstAlloc::new();
+
+        let src = "# \u{65e5}\u{672c}\u{8a9e}\u{30b3}\u{30e1}\u{30f3}\u{30c8}\nfoo:\n  bar: 1\nseq:\n  - 1\n  - 2\n";
+        let file_id = files.add("utf8.yaml", src);
+        let ast = load_yaml(&alloc, src, Some(file_id), Listify::Auto).unwrap();
+        let root_span = ast.pos.unwrap();
+        assert_eq!(root_span.start.to_usize(), src.find("foo:").unwrap());
+        assert_eq!(root_span.end.to_usize(), src.len());
+
+        let ast::Node::Record(rec) = &ast.node else {
+            panic!("expected a record, got {ast}");
+        };
+        let foo = rec.field_defs[0].value.as_ref().unwrap().pos.unwrap();
+        assert!(foo.start < foo.end, "inverted mapping span: {foo:?}");
+        assert_eq!(&src[foo.start.to_usize()..foo.end.to_usize()], "bar: 1\n");
+
+        let seq = rec.field_defs[1].value.as_ref().unwrap().pos.unwrap();
+        assert!(seq.start < seq.end, "inverted sequence span: {seq:?}");
+        assert_eq!(
+            &src[seq.start.to_usize()..seq.end.to_usize()],
+            "- 1\n  - 2\n"
+        );
+
+        // Scalar ending right at EOF after multibyte UTF-8 characters.
+        let scalar_src = "# \u{65e5}\u{672c}\u{8a9e}\n123";
+        let scalar_file_id = files.add("utf8_scalar.yaml", scalar_src);
+        let scalar_ast =
+            load_yaml(&alloc, scalar_src, Some(scalar_file_id), Listify::Auto).unwrap();
+        let scalar_span = scalar_ast.pos.unwrap();
+        assert_eq!(
+            &scalar_src[scalar_span.start.to_usize()..scalar_span.end.to_usize()],
+            "123"
+        );
+
+        // Parse error at EOF after multibyte UTF-8 characters.
+        let bad_eof_src =
+            "# \u{65e5}\u{672c}\u{8a9e}\u{30b3}\u{30e1}\u{30f3}\u{30c8}\nfoo: [1, 2\n";
+        let bad_eof_id = files.add("utf8_bad_eof.yaml", bad_eof_src);
+        let err = load_yaml(&alloc, bad_eof_src, Some(bad_eof_id), Listify::Auto).unwrap_err();
+        let ParseError::ExternalFormatError(_, _, Some(span)) = err else {
+            panic!("expected external format error with span, got {err:?}");
+        };
+        assert_eq!(span.start.to_usize(), bad_eof_src.len());
+
+        // Parse error after multibyte UTF-8 characters.
+        let bad_mid_src = "# \u{65e5}\u{672c}\u{8a9e}\nfoo: [1, 2}\n";
+        let bad_mid_id = files.add("utf8_bad_mid.yaml", bad_mid_src);
+        let err = load_yaml(&alloc, bad_mid_src, Some(bad_mid_id), Listify::Auto).unwrap_err();
+        let ParseError::ExternalFormatError(_, _, Some(span)) = err else {
+            panic!("expected external format error with span, got {err:?}");
+        };
+        assert_eq!(
+            &bad_mid_src[span.start.to_usize()..span.end.to_usize()],
+            "}"
+        );
     }
 }
