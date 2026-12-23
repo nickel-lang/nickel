@@ -1,0 +1,15 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: err
+---
+error: invalid record literal
+  ┌─ [INPUTS_PATH]/errors/include_in_record_type.ncl:4:14
+  │
+4 │ let a = 1 in { include a; Dyn }
+  │              ^^^^^^^^^^^^^^^^^^
+  │                        ││
+  │                        │tail
+  │                        cannot have `include` statements in a record type
+  │
+  = A record type is a literal composed only of type annotations, of the form `<field>: <type>`.
+  = This literal was interpreted as a record type because it has a polymorphic tail; record values cannot have tails.
