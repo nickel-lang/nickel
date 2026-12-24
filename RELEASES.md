@@ -1,3 +1,60 @@
+Version 1.19 (2026-12-24)
+=========================
+
+This release also fixes a handful of bugs, in particular around the handling of
+imported data. Functions can now be merged pointwise. YAML support has also been
+improved: Nickel now uses the saphyr parser, resolves scalars according to the
+YAML 1.2 core schema, and `nickel export` accepts a new `--yaml-version` option.
+
+Core language
+-------------
+
+* Functions can now be merged pointwise: `f & g` evaluates to `fun x => (f x) & (g x)`. In particular, merging a record containing a function with itself doesn't error anymore. Merging two functions still fails if their results aren't mergeable by @mboes in https://github.com/nickel-lang/nickel/pull/2714
+* Reject record patterns binding the same variable twice, such as `{a, b = a}` or `{a, ..a}`. Those patterns used to evaluate, the last binding silently winning by @toyeshhm in https://github.com/nickel-lang/nickel/pull/2716
+
+Stdlib
+------
+
+* Add `std.trace_expr x`, which prints a human-readable representation of `x` to standard error before evaluating to it. Unlike `std.trace`, it works for values that can't be converted to a string, such as functions or contracts, by @jneem in https://github.com/nickel-lang/nickel/pull/2717
+* `std.record.filter` now preserves the metadata (documentation, priority, `not_exported` flag and contracts) of the kept fields. As for `std.record.remove` and `std.record.update`, the result is frozen, so contracts don't propagate through subsequent merges anymore by @costajohnt in https://github.com/nickel-lang/nickel/pull/2698
+* `std.record.freeze` now actually clears the pending contracts of the record, as documented, instead of leaving stale contract annotations behind by @mboes in https://github.com/nickel-lang/nickel/pull/2737
+* Fix `std.number.pow 0 (-1)` aborting the interpreter instead of raising a division by zero error by @thelastbackspace in https://github.com/nickel-lang/nickel/pull/2701
+* Fix unbalanced code fences in the documentation of several stdlib functions by @yannham in https://github.com/nickel-lang/nickel/pull/2704
+
+Tooling
+-------
+
+* Add a `--yaml-version` option to `nickel export`. When exporting to YAML 1.2 (`--yaml-version 1.2`), strings like `"yes"` or `"on"` don't need to be defensively quoted anymore, avoiding the YAML "Norway problem". The `YamlDocuments` export format also marks the end of each document explicitly now by @mboes in https://github.com/nickel-lang/nickel/pull/2728
+* Switch the YAML library from the unmaintained serde_yaml to serde-saphyr. This fixes YAML export inconsistently quoting strings that could be interpreted as numbers (e.g. `"1e309"`), which then failed to be read back by @mboes in https://github.com/nickel-lang/nickel/pull/2727
+* Resolve YAML scalars according to the YAML 1.2 core schema. In particular, explicitly tagged scalars such as `!!bool True` or `!!int 0x1F` are now accepted, and hexadecimal or octal integers that don't fit in 64 bits are now parsed as numbers instead of strings (while malformed values such as `0x-1` are now treated as strings) by @ybai08 in https://github.com/nickel-lang/nickel/pull/2692
+* Fix error locations pointing to the wrong line for YAML files containing non-ASCII characters by @sevenv1 in https://github.com/nickel-lang/nickel/pull/2764
+* Don't fail anymore when deserializing data containing the special float values `inf`, `-inf` or `NaN` (in JSON, YAML and TOML). Such values now deserialize to the enum tags `'PlusInfinity`, `'MinusInfinity` and `'NotANumber`, letting users decide what to do with them by @yannham in https://github.com/nickel-lang/nickel/pull/2679 and https://github.com/nickel-lang/nickel/pull/2691
+* Fix a panic when typechecking a non-Nickel main input, as in `nickel typecheck config.yaml`. Non-Nickel inputs are now skipped with a warning by @tk1475 in https://github.com/nickel-lang/nickel/pull/2672
+* Better error message when a package depends on an index package missing from the index by @costajohnt in https://github.com/nickel-lang/nickel/pull/2709
+* Fix package imports not being resolved in files imported by a package other than `main.ncl` by @srnnkls in https://github.com/nickel-lang/nickel/pull/2738
+* py-nickel: `nickel.run` now skips `not_exported` fields, like `nickel export` does, instead of failing on fields without definition by @costajohnt in https://github.com/nickel-lang/nickel/pull/2730
+
+Fixes
+-----
+
+* Fix a panic when merging into, or applying a contract to, nested data of an imported JSON, YAML or TOML file, due to a missing closurization by @yannham in https://github.com/nickel-lang/nickel/pull/2677 and @srnnkls in https://github.com/nickel-lang/nickel/pull/2736
+* Fix a panic when forcing a record whose fields are all empty optional fields with `std.deep_seq` by @ybai08 in https://github.com/nickel-lang/nickel/pull/2684
+* Fix the handling of type annotations by the merge operator: the type annotation of a field now follows the value that wins by priority, and is dropped when both sides have the same priority (the merged value in general doesn't satisfy the original annotations) by @mboes in https://github.com/nickel-lang/nickel/pull/2733
+* Print large integers exactly, instead of rounding them to 16 significant digits in scientific notation, both in `nickel convert` and when pretty-printing evaluated values by @vera-rubin in https://github.com/nickel-lang/nickel/pull/2682 and @jgrund in https://github.com/nickel-lang/nickel/pull/2758
+* Fix a memory leak of string literals in the parser's arena by @costajohnt in https://github.com/nickel-lang/nickel/pull/2706
+* Fix the error message for `include` expressions in record types, which wrongly mentioned string interpolation by @akzarma in https://github.com/nickel-lang/nickel/pull/2760
+
+Documentation
+-------------
+
+* Fix the tutorial wrongly claiming that the language server reports missing field definitions in the editor by @rockboynton in https://github.com/nickel-lang/nickel/pull/2742
+
+Others
+------
+
+* Switch the arbitrary-precision number backend from malachite to dashu. The new backend is MIT OR Apache-2.0 licensed, so Nickel doesn't link any LGPL code anymore, with essentially identical observable behavior by @jgrund and @yannham in https://github.com/nickel-lang/nickel/pull/2707
+* Add `ProgramBuilder::add_virtual_file` to the public Rust API, letting applications embedding Nickel provide files that are importable as if they were on disk by @ErikMcClure in https://github.com/nickel-lang/nickel/pull/2685
+
 Version 1.18 (2026-09-19)
 =========================
 
