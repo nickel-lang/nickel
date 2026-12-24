@@ -126,6 +126,12 @@ impl Number {
         x.to_number_simplest().ok_or(TryFromFloatError)
     }
 
+    /// The sign of the number (or more precisely: its comparison to zero).
+    #[inline]
+    pub fn sign(&self) -> std::cmp::Ordering {
+        self.cmp(&Number::ZERO)
+    }
+
     /// The absolute value of the numerator, in lowest terms.
     #[inline]
     pub fn abs_numerator(&self) -> impl fmt::Display + '_ {
