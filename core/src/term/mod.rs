@@ -916,7 +916,13 @@ pub enum UnaryOp {
     /// The mapped function must take two arguments, the name of the field as a string, and the
     /// content of the field. `RecordMap` then replaces the content of each field by the result of
     /// the function: i.e., `%record/map% f {a=2;}` evaluates to `{a=(f "a" 2);}`.
+    ///
+    /// The type annotations of the fields are dropped, as they don't apply to the new values.
     RecordMap,
+
+    /// Same as `RecordMap`, but for applying contracts to the fields. A contract application
+    /// doesn't replace the values, so the type annotations of the fields are kept.
+    ContractRecordMap,
 
     /// Inverse the polarity of a label.
     LabelFlipPol,
@@ -1191,6 +1197,7 @@ impl fmt::Display for UnaryOp {
             RecordAccess(_) => write!(f, "record/access"),
             ArrayMap => write!(f, "array/map"),
             RecordMap => write!(f, "record/map"),
+            ContractRecordMap => write!(f, "contract/record_map"),
             LabelFlipPol => write!(f, "label/flip_polarity"),
             LabelPol => write!(f, "label/polarity"),
             LabelGoDom => write!(f, "label/go_dom"),
