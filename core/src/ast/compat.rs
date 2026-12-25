@@ -523,6 +523,7 @@ impl From<&term::UnaryOp> for PrimOp {
             term::UnaryOp::RecordAccess(loc_ident) => PrimOp::RecordStatAccess(*loc_ident),
             term::UnaryOp::ArrayMap => PrimOp::ArrayMap,
             term::UnaryOp::RecordMap => PrimOp::RecordMap,
+            term::UnaryOp::ContractRecordMap => PrimOp::ContractRecordMap,
             term::UnaryOp::LabelFlipPol => PrimOp::LabelFlipPol,
             term::UnaryOp::LabelPol => PrimOp::LabelPol,
             term::UnaryOp::LabelGoDom => PrimOp::LabelGoDom,
@@ -974,6 +975,7 @@ impl FromAst<PrimOp> for TermPrimOp {
             }
             PrimOp::ArrayMap => TermPrimOp::Unary(term::UnaryOp::ArrayMap),
             PrimOp::RecordMap => TermPrimOp::Unary(term::UnaryOp::RecordMap),
+            PrimOp::ContractRecordMap => TermPrimOp::Unary(term::UnaryOp::ContractRecordMap),
             PrimOp::LabelFlipPol => TermPrimOp::Unary(term::UnaryOp::LabelFlipPol),
             PrimOp::LabelPol => TermPrimOp::Unary(term::UnaryOp::LabelPol),
             PrimOp::LabelGoDom => TermPrimOp::Unary(term::UnaryOp::LabelGoDom),
