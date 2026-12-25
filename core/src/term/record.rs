@@ -291,6 +291,11 @@ pub struct Field {
     /// List of contracts yet to be applied.
     /// These are only observed when data enter or leave the record.
     pub pending_contracts: Vec<RuntimeContract>,
+    /// A thunk of the value with the pending contracts applied, shared by all accesses to the
+    /// field, so that the contracts are only applied once. Set when a recursive record is
+    /// evaluated. Only valid for the current `value` and `pending_contracts`: code that changes
+    /// either must reset it to `None`.
+    pub value_with_contracts: Option<NickelValue>,
 }
 
 impl From<NickelValue> for Field {
@@ -328,6 +333,7 @@ impl Field {
     pub fn map_value(self, f: impl FnOnce(NickelValue) -> NickelValue) -> Self {
         Field {
             value: self.value.map(f),
+            value_with_contracts: None,
             ..self
         }
     }
@@ -339,6 +345,7 @@ impl Field {
     ) -> Result<Self, E> {
         Ok(Field {
             value: self.value.map(f).transpose()?,
+            value_with_contracts: None,
             ..self
         })
     }
@@ -361,6 +368,10 @@ impl Field {
 
     /// Retrieves the field's value, applying any pending contracts.
     pub fn value_with_pending_contracts(&self) -> Option<NickelValue> {
+        if self.value_with_contracts.is_some() {
+            return self.value_with_contracts.clone();
+        }
+
         self.value.as_ref().map(|value| {
             RuntimeContract::apply_all(
                 value.clone(),
@@ -397,6 +408,7 @@ impl Traverse<NickelValue> for Field {
             metadata,
             value,
             pending_contracts,
+            value_with_contracts: None,
         })
     }
 
@@ -518,6 +530,7 @@ impl RecordData {
                     id,
                     Field {
                         value: f(id, field.value),
+                        value_with_contracts: None,
                         ..field
                     },
                 )
@@ -607,19 +620,8 @@ impl RecordData {
                 id: *id,
                 metadata: metadata.clone_inner(),
             })),
-            Some(Field {
-                value: Some(value),
-                pending_contracts,
-                ..
-            }) => {
-                let pos = value.pos_idx();
-                Ok(Some(RuntimeContract::apply_all(
-                    value.clone(),
-                    pending_contracts.iter().cloned(),
-                    pos,
-                )))
-            }
-            _ => Ok(None),
+            Some(field) => Ok(field.value_with_pending_contracts()),
+            None => Ok(None),
         }
     }
 

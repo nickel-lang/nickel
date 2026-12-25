@@ -756,6 +756,7 @@ impl<'ast> FromAst<record::FieldDef<'ast>> for (FieldName, term::record::Field) 
                 .with_field_name(name_innermost)
                 .into(),
             pending_contracts: Vec::new(),
+            value_with_contracts: None,
         };
 
         let mut it = field.path.iter();
@@ -1570,6 +1571,7 @@ fn merge_fields(
         }
         .into(),
         pending_contracts: Vec::new(),
+        value_with_contracts: None,
     }
 }
 
