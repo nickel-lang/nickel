@@ -613,10 +613,11 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
 
                 Ok(NickelValue::array(ts, Vec::new(), pos_op_inh).into())
             }
-            UnaryOp::RecordMap => {
-                let (f, ..) = self.stack.pop_arg(&self.context.cache).ok_or_else(|| {
-                    EvalErrorKind::NotEnoughArgs(2, String::from("record/map"), pos_op)
-                })?;
+            UnaryOp::RecordMap | UnaryOp::ContractRecordMap => {
+                let (f, ..) = self
+                    .stack
+                    .pop_arg(&self.context.cache)
+                    .ok_or_else(|| EvalErrorKind::NotEnoughArgs(2, op.to_string(), pos_op))?;
 
                 let Some(container) = value.as_record() else {
                     return mk_type_error!("Record");
@@ -644,7 +645,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
 
                     // As for `ArrayMap` (see above), we closurize the content of fields
 
-                    let fields = record
+                    let mut fields = record
                         .fields
                         .into_iter()
                         .filter(|(_, field)| !field.is_empty_optional())
@@ -659,6 +660,17 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                             .with_pos_idx(pos_idx)
                         })
                         .map_err(|miss_field_err| miss_field_err.into_eval_err(pos, pos_op))?;
+
+                    // The type annotations described the values that we've just replaced.
+                    if matches!(op, UnaryOp::RecordMap) {
+                        for field in fields.values_mut() {
+                            if let Some(m) = &mut field.metadata.0
+                                && m.annotation.typ.is_some()
+                            {
+                                Rc::make_mut(m).annotation.typ = None;
+                            }
+                        }
+                    }
 
                     // By construction, mapping freezes the record. We set the frozen flag so
                     // that operations that require the record to be frozen don't have to
