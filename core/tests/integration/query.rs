@@ -178,3 +178,41 @@ pub fn test_query_merged_type_annotations() {
     ));
     assert!(annotation.contracts.is_empty());
 }
+
+/// Mapping over a record replaces the values of the fields, so the type annotations of the original
+/// values don't hold anymore. Applying a contract doesn't replace the values, and must keep them.
+/// See https://github.com/nickel-lang/nickel/issues/2734.
+#[test]
+pub fn test_query_record_map_type_annotations() {
+    let path = "value";
+
+    #[track_caller]
+    fn has_type_annotation(src: &'static str, path: &str) -> bool {
+        let result = program_from(src).with_field_path(path).query().unwrap();
+
+        result
+            .metadata
+            .as_ref()
+            .is_some_and(|metadata| metadata.annotation.typ.is_some())
+    }
+
+    for src in [
+        r#"std.record.map (fun _ _ => "x") { value : Number = 1 }"#,
+        r#"std.record.map_values (fun _ => "x") { value : Number = 1 }"#,
+    ] {
+        assert!(
+            !has_type_annotation(src, path),
+            "stale type annotation for {src}"
+        );
+    }
+
+    for src in [
+        "{ value : Number = 1 } | { value | Number }",
+        "{ value : Number = 1 } | { _ : Number }",
+    ] {
+        assert!(
+            has_type_annotation(src, path),
+            "missing type annotation for {src}"
+        );
+    }
+}
