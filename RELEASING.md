@@ -10,7 +10,7 @@ crates and dependent repositories (such as the website) in a consistent state.
 ### Releasing script
 
 **IMPORTANT**: Since the 1.4 release, `scripts/release.sh` takes care of bumping
-versions numbers, updating local cross-dependencies, creating a clean release
+version numbers, updating local cross-dependencies, creating a clean release
 branch, updating the stable branch and publishing to crates.io.
 
 The covered steps are still described below for your information, but you
@@ -21,9 +21,11 @@ and backport changes to `master`, which are all described below as well.
 
 #### Script requirements
 
-- A relatively recent bash (> 4.3)
+- A relatively recent bash (>= 4.4)
 - git
 - tomlq
+- jq (used to parse the output of `cargo metadata`)
+- curl (used to query the crates.io index)
 - cargo
 - You will need to be signed in to `crates.io` with a GitHub
     account that is part of the [Nickel Core
@@ -36,7 +38,7 @@ Once `master` is in a releasable state, start the script from the root of the
 `patch`, indicating how to bump the version number. For example:
 
 ```console
-$./release.sh minor
+$ ./release.sh minor
 ++ Nickel release script
 ++
 ++ This script will:
@@ -45,23 +47,38 @@ $./release.sh minor
 
 ### About the version numbers
 
-Some of the crates in the Nickel workspace are libraries which are not versioned
-according to the version number of the language itself. These are
+The crates of the workspace fall into the following categories:
 
-- `nickel-lang-core`
-- `nickel-lang-utils`
-- `lsp-harness`
-- `nickel-wasm-repl`
+- The libraries that other members depend on with an explicit version in
+  the `[workspace.dependencies]` of the root `Cargo.toml` (
+  `nickel-lang-core`, `nickel-lang-flock`, etc.).
 
-Their version numbers take the form `0.W.U` and their public APIs are not
-considered stable. Consequently we bump their versions to `0.(W+1).0` on every
-release (if needed).
+  Their version numbers take the form `0.W.U` and their public APIs are not
+  considered stable. Since the pinned version is what ends up in the published
+  manifests of the dependents, the script bumps those crates to `0.(W+1).0` on
+  every release (with your consent), together with the pins referencing them.
 
-Other crates carry the version number of the Nickel language. These are
+- `nickel-lang`, the stable C ABI library. Its version follows its own scheme
+  and is bumped by hand when the ABI changes. The script never bumps it, but it
+  will be published if you manually change its version number.
 
-- `nickel-lang-cli`
-- `nickel-lang-lsp`
-- `py-nickel`
+- The crates that share the version number of the Nickel language itself via
+  `version.workspace = true` (currently `nickel-lang-cli`, `nickel-lang-lsp` and
+  `py-nickel`). Their version is bumped together at each release.
+
+- The crates that are never published to crates.io, marked as `publish = false`
+  in their manifest (`nickel-lang-utils`, `lsp-harness`, etc.).
+
+  They are either internal helpers (tests, benchmarks, formatting) or external
+  bindings (Python or WASM bindings). Dev dependencies helpers are specified as
+  path dependencies of the workspace, and are automatically ignored by cargo
+  during release.
+
+  The version of `nickel-wasm-repl` isn't managed by the release script: bump
+  it by hand if needed.
+
+Note that the categories aren't mutually exclusive: `py-nickel` follows the
+language version but isn't published as a Rust crate.
 
 ### Prepare
 
@@ -78,19 +95,16 @@ following steps manually.
    with the new one set in step 2. Grep for the previous version
    number in the various README files, as the latest version is sometimes
    mentioned, and update if needed.
-4. Bump the version number of `core` in `core/Cargo.toml` and
-   `wasm-repl/Cargo.toml`. The two versions must always be the same.
+4. Bump the version number of the crates pinned with an explicit version in
+   `[workspace.dependencies]` (see [About the version
+   numbers](#about-the-version-numbers)).
 
-   Bump the version of the other crates in the workspace **if needed** (usually,
-   it's safer to always bump the version of `core` because it's modified all the
-   time without special care about its public API, but the following crates are
-   often left untouched):
+   Afterwards, adjust the version numbers of the dependencies of the published
+   crates in `Cargo.toml` accordingly. The internal test helpers
+   `nickel-lang-utils` and `lsp-harness` are path-only dependencies: they
+   carry no version number and thus don't need any update.
 
-   - `lsp/lsp-harness/Cargo.toml`
-   - `utils/Cargo.toml`
-
-   Afterwards, also adjust the version numbers of the dependencies in
-   `Cargo.toml`. For example, in
+   For example, in
 
    ```toml
       nickel-lang-core = { version = "0.1", path = "./core", default-features = false }
@@ -117,7 +131,7 @@ following steps manually.
 
    ```console
    git checkout stable
-   git reset --hard X.Y.Z-release`
+   git reset --hard X.Y.Z-release
    git push --force-with-lease
    ```
 
@@ -135,37 +149,54 @@ following steps manually.
 kept for information purpose. Usually, you shouldn't have to perform the
 following steps manually.
 
-1. Remove references to `nickel-lang-utils` from the `[dev-dependencies]`
-   sections of the crates to be published: `./core/Cargo.toml` for
-   `nickel-lang-core`, `./cli/Cargo.toml` for `nickel-lang-cli` and
-   `./lsp/nls/Cargo.toml` for `nickel-lang-lsp` (work-around for
-   [cargo:#4242](https://github.com/rust-lang/cargo/issues/4242).
+1. Pre-generate the Nickel parser from the LALRPOP grammar:
 
-2. Remove references to `lsp-harness` from the `[dev-dependencies]` sections of
-   the `./lsp/nls/Cargo.toml` (workaround for the same issue as 1.).
+   ```console
+   temp_target_dir=$(mktemp -d)
+   cargo check -p nickel-lang-parser --target-dir="$temp_target_dir"
+   cp "$temp_target_dir"/debug/build/nickel-lang-parser-*/out/grammar.rs parser/src/grammar.rs
+   rm -rf "$temp_target_dir"
+   ```
 
-3. **Commit the changes made in 1., 2. and 3. temporarily to please cargo, but
-   they will be dropped later. Do not push**.
+   Commit it temporarily to please cargo, but it will be dropped later. Do not
+   push.
 
-4. Check that a dry run of `cargo publish` succeeds on the crates to be
-   published (`nickel-lang-core`, `nickel-lang-cli` and `nickel-lang-lsp`):
+2. Check that the binary crates install correctly. When installing from
+   crates.io, cargo regenerates a fresh `Cargo.lock` instead of using the
+   workspace's one. To reproduce this early, temporarily delete `Cargo.lock` and
+   install the binary crates locally (**WARNING**: this will override your local
+   Nickel installations):
 
-   - `cargo publish -p nickel-lang-core --dry-run`
-   - `cargo publish -p nickel-lang-cli --dry-run`
-   - `cargo publish -p nickel-lang-lsp --dry-run`
+   ```console
+   rm ./Cargo.lock
+   cargo install --force --path ./cli
+   cargo install --force --path ./lsp/nls
+   git restore ./Cargo.lock
+   ```
 
-   For this to work, you will need to be signed in to `crates.io` with a GitHub
-   account that is part of the [Nickel Core
+3. Check that a dry run of `cargo publish` succeeds for the whole workspace:
+
+   ```console
+   cargo publish --workspace --dry-run
+   ```
+
+4. Publish the desired crates at once with `cargo publish --workspace`, passing
+   `--exclude <crate>` for each crate that isn't part of the release (whose
+   version didn't change). Note that `--exclude` accepts a single crate, so the
+   flag must be repeated for every excluded crate:
+
+   ```console
+   cargo publish --workspace --exclude <crate1> --exclude <crate2> [..]
+   ```
+
+   You will need to be signed in to `crates.io` with a GitHub account that is
+   part of the [Nickel Core
    team](https://github.com/orgs/nickel-lang/teams/core), and have a `crates.io`
    API key saved locally on your machine (normally via `cargo login`). For help
    with this, contact the Nickel maintainers.
 
-5. Actually release `nickel-lang-core`, `nickel-lang-cli` and `nickel-lang-lsp`
-   (in that order, as the cli and the lsp depend on core) on crates.io:
-   `cargo publish -p <crate-to-publish>`
-
-6. Ditch the potential changes made to the cargo manifests at steps 1., 2.
-   and 3. by dropping the corresponding commit
+5. Drop the temporary commit of step 1:
+   `git reset --hard HEAD~`
 
 ### Release on GitHub
 
@@ -200,6 +231,6 @@ following steps manually.
 
 1. Cherry-pick the following commits into separate PRs to `master`:
      - Bumping the version numbers done in Preparation 2.
-     - Updating release notes done in Preparation 5.
+     - Updating release notes done in Preparation 6.
      - Fixes that you made locally for `nix flake check` or other commands.
 2. Profit!
