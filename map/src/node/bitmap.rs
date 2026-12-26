@@ -1,12 +1,21 @@
+/// A bitmap node.
+///
+/// This is an alternative dense representation for a sparse [crate::node::ArrayNode]. The latter
+/// always has 32 slots (or `N` in general), whether they are actually occupied  or not. On the
+/// other hand, a bitmap node only stores actually defined children, occupying less memory.
+///
+/// In order to know how to map a generic index in the range `0..32` to the dense array, the bitmap
+/// node stores a bitmap (hence the name) where the n-th bit is set to one if the corresponding
+/// element is present or not (`n` being the `0..32` index).
 use std::{hash::Hash, iter::ExactSizeIterator, rc::Rc};
 
 use super::{
-    Node,
+    Entry, Node, NodeSlot,
     array::{ArrayNode, ArrayNodeData},
 };
-use crate::{Entry, LeveledHash, NodeSlot, Update, hash_key};
+use crate::{LeveledHash, Update, make_hash};
 
-pub(crate) struct BitmapNode<K: Clone, V: Clone, const N: usize>(Rc<BitmapNodeData<K, V, N>>);
+pub(crate) struct BitmapNode<K, V, const N: usize>(Rc<BitmapNodeData<K, V, N>>);
 
 impl<K: Clone, V: Clone, const N: usize> Clone for BitmapNode<K, V, N> {
     fn clone(&self) -> Self {
@@ -14,19 +23,21 @@ impl<K: Clone, V: Clone, const N: usize> Clone for BitmapNode<K, V, N> {
     }
 }
 
-impl<K: Clone, V: Clone, const N: usize> From<BitmapNodeData<K, V, N>> for BitmapNode<K, V, N> {
+impl<K, V, const N: usize> From<BitmapNodeData<K, V, N>> for BitmapNode<K, V, N> {
     fn from(data: BitmapNodeData<K, V, N>) -> Self {
         BitmapNode(Rc::new(data))
     }
 }
 
 #[derive(Clone)]
-struct BitmapNodeData<K: Clone, V: Clone, const N: usize> {
+struct BitmapNodeData<K, V, const N: usize> {
+    /// The presence bitmap. Bit `n` is set if the n-th element is present.
     bitmap: usize,
     data: Vec<NodeSlot<K, V, N>>,
 }
 
 impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
+    /// Creates a new bitmap node with a single element at sparse index `index`.
     pub(crate) fn singleton(slot: NodeSlot<K, V, 32>, index: usize) -> Self {
         BitmapNodeData {
             bitmap: 1 << index,
@@ -35,6 +46,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         .into()
     }
 
+    /// Creates a new bitmap node with two elements.
     pub(crate) fn pair(
         index1: usize,
         node1: NodeSlot<K, V, 32>,
@@ -48,6 +60,8 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
     }
 
+    /// Creates a new bitmap node from a sized iterator of elements and their sparse index. The
+    /// iterator must yield elements in increasing index.
     pub(crate) fn from_slots_sorted_sized<I>(entries: I) -> Self
     where
         I: IntoIterator<IntoIter: ExactSizeIterator, Item = (usize, NodeSlot<K, V, 32>)>,
@@ -57,6 +71,8 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         Self::from_slots_sorted(entries, len)
     }
 
+    /// Creates a new bitmap node from an iterator of elements and their sparse index, and the
+    /// number of elements. The iterator must yield elements in increasing index.
     pub(crate) fn from_slots_sorted<I>(entries: I, len: usize) -> Self
     where
         I: IntoIterator<Item = (usize, NodeSlot<K, V, 32>)>,
@@ -73,7 +89,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         BitmapNodeData { bitmap, data }.into()
     }
 
-    pub(crate) fn get_level(&self, key: &K, hash: LeveledHash) -> Option<&V> {
+    pub(crate) fn get_at_level(&self, key: &K, hash: LeveledHash) -> Option<&V> {
         let index = hash.index();
 
         if self.is_slot_empty(index) {
@@ -81,16 +97,18 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
 
         match &self.0.data[self.dense_index(index)] {
-            NodeSlot::Node(node) => node.get_level(key, hash.shift()),
+            NodeSlot::Node(node) => node.get_at_level(key, hash.shift()),
             NodeSlot::Entry(entry) => (&entry.key == key).then_some(&entry.value),
         }
     }
 
-    fn dense_index(&self, full_index: usize) -> usize {
-        let masked = self.0.bitmap & ((1 << full_index) - 1);
+    /// Return the dense index of an element in this node's storage from a sparse index.
+    fn dense_index(&self, sparse_index: usize) -> usize {
+        let masked = self.0.bitmap & ((1 << sparse_index) - 1);
         masked.count_ones() as usize
     }
 
+    /// Returns whether the element at sparse index `index` is present in this node.
     fn is_slot_empty(&self, index: usize) -> bool {
         self.0.bitmap & (1 << index) == 0
     }
@@ -138,7 +156,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
             // If there is an entry but with a different key. We need to split it one level down
             // into a new node that holds the pair (old entry, new entry).
             NodeSlot::Entry(entry) => {
-                let hash_entry = hash_key(&entry.key);
+                let hash_entry = make_hash(&entry.key);
                 let hash = hash.shift();
 
                 let paired = NodeSlot::Node(Node::entry_pair(
@@ -156,7 +174,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
     }
 
-    pub(crate) fn remove_level(
+    pub(crate) fn remove_at_level(
         &self,
         key: &K,
         hash: LeveledHash,
@@ -171,7 +189,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         match &self.0.data[self.dense_index(index)] {
             // If there is already a node, we remove the entry recursively in this node, and create
             // a copy with the original slot replaced with the result.
-            NodeSlot::Node(node) => node.remove_level(key, hash.shift()).map(|updated| {
+            NodeSlot::Node(node) => node.remove_at_level(key, hash.shift()).map(|updated| {
                 updated
                     .map(|node| Node::Bitmap(self.with_child_replaced(NodeSlot::Node(node), index)))
             }),
@@ -186,7 +204,12 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
     }
 
+    /// Return a copy of this node with a new child inserted at sparse index `hash.index()` as an
+    /// array node. Requires that no element is present at this sparse index yet
+    /// (`self.is_slot_empty(hash.index())` must be `true`).
     fn with_child_inserted(&self, key: K, value: V, hash: LeveledHash) -> Node<K, V, 32> {
+        debug_assert!(self.is_slot_empty(hash.index()));
+
         if self.0.data.len() + 1 == ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD {
             self.with_child_promoted(key, value, hash)
         } else {
@@ -208,6 +231,12 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
     }
 
+    /// Return a copy of this node with a new child inserted at sparse index `hash.index()`.
+    /// Requires that no element is present at this sparse index yet
+    /// (`self.is_slot_empty(hash.index())` must be `true`).
+    ///
+    /// If adding the new child makes the length go over the array node threshold, the result is
+    /// promoted to an array node.
     fn with_child_promoted(&self, key: K, value: V, hash: LeveledHash) -> Node<K, V, 32> {
         let mut data = [const { None }; 32];
         let index = hash.index();
@@ -222,7 +251,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
                             entry.key.clone(),
                             entry.value.clone(),
                             LeveledHash {
-                                hash: hash_key(&entry.key),
+                                hash: make_hash(&entry.key),
                                 shift: hash_shifted.shift,
                             },
                         ))
@@ -232,7 +261,6 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         }
 
         // This method should only be called on a node where the slot for this entry is free.
-        debug_assert!(self.is_slot_empty(index));
         data[index] = Some(Node::singleton_entry(key, value, hash_shifted));
 
         Node::Array(
@@ -244,7 +272,11 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         )
     }
 
+    /// Returns a copy of this node with the child at sparse index `index` replaced with `slot`.
+    /// Requires that an element is present at this sparse index (`self.is_slot_empty(hash.index())`
+    /// must be `false`).
     fn with_child_replaced(&self, slot: NodeSlot<K, V, 32>, index: usize) -> Self {
+        debug_assert!(!self.is_slot_empty(index));
         let dense_index = self.dense_index(index);
 
         BitmapNodeData {
@@ -259,7 +291,14 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         .into()
     }
 
+    /// Returns a copy of this node with the child at sparse index `index` removed. Requires that an
+    /// element is present at this sparse index (`self.is_slot_empty(hash.index())` must be
+    /// `false`).
+    ///
+    /// If `self` is a singleton, `None` is returned to denote the empty node.
     fn with_child_removed(&self, index: usize) -> Option<Self> {
+        debug_assert!(!self.is_slot_empty(index));
+
         if self.0.data.len() == 1 {
             return None;
         }

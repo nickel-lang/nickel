@@ -1,26 +1,30 @@
+//! Collision node.
+//!
+//! A collision node is a bag of entries that have the same full hash (not just the same hash at
+//! some level). Those entries will always be at the same location in the tree, so it's more
+//! efficient to remember they have the same hash and move them together.
 use std::{hash::Hash, rc::Rc};
 
-use super::{Node, bitmap::BitmapNode};
-use crate::{Entry, LeveledHash, NodeSlot, Update};
+use super::{Entry, Node, NodeSlot, bitmap::BitmapNode};
+use crate::{LeveledHash, Update};
 
 #[derive(Clone)]
-pub(crate) struct CollisionNode<K: Clone, V: Clone, const N: usize>(Rc<CollisionNodeData<K, V, N>>);
+pub(crate) struct CollisionNode<K, V, const N: usize>(Rc<CollisionNodeData<K, V, N>>);
 
 #[derive(Clone)]
-struct CollisionNodeData<K: Clone, V: Clone, const N: usize> {
+struct CollisionNodeData<K, V, const N: usize> {
     hash: u64,
     data: Vec<Entry<K, V>>,
 }
 
-impl<K: Clone, V: Clone, const N: usize> From<CollisionNodeData<K, V, N>>
-    for CollisionNode<K, V, N>
-{
+impl<K, V, const N: usize> From<CollisionNodeData<K, V, N>> for CollisionNode<K, V, N> {
     fn from(data: CollisionNodeData<K, V, N>) -> Self {
         CollisionNode(Rc::new(data))
     }
 }
 
 impl<K: Hash + Eq + Clone, V: Eq + Clone> CollisionNode<K, V, 32> {
+    /// Create a new collision  node with two entries.
     pub(crate) fn pair(hash: u64, entry1: Entry<K, V>, entry2: Entry<K, V>) -> Self {
         CollisionNodeData {
             hash,
@@ -114,7 +118,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> CollisionNode<K, V, 32> {
         }
     }
 
-    pub(crate) fn remove_level(
+    pub(crate) fn remove_at_level(
         &self,
         key: &K,
         hash: LeveledHash,

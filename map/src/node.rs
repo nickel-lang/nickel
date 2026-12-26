@@ -1,20 +1,37 @@
+//! Map node representations.
+
 mod array;
 mod bitmap;
 mod collision;
 
+use self::{array::ArrayNode, bitmap::BitmapNode, collision::CollisionNode};
+use crate::{LeveledHash, Update};
 use std::hash::Hash;
 
-use self::{array::ArrayNode, bitmap::BitmapNode, collision::CollisionNode};
-use crate::{Entry, LeveledHash, NodeSlot, Update};
-
+/// A general node.
 #[derive(Clone)]
-pub(crate) enum Node<K: Clone, V: Clone, const N: usize> {
+pub(crate) enum Node<K, V, const N: usize> {
     Bitmap(BitmapNode<K, V, N>),
     Collision(CollisionNode<K, V, N>),
     Array(ArrayNode<K, V, N>),
 }
 
+/// An entry in a bitmap node, which is either a child node or a leaf entry.
+#[derive(Clone)]
+pub(crate) enum NodeSlot<K, V, const N: usize> {
+    Node(Node<K, V, N>),
+    Entry(Entry<K, V>),
+}
+
+/// A key-value leaf.
+#[derive(Clone)]
+pub(crate) struct Entry<K, V> {
+    key: K,
+    value: V,
+}
+
 impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
+    /// Creates a new node which has a single leaf child.
     pub(crate) fn singleton_entry(key: K, value: V, hash: LeveledHash) -> Self {
         Node::Bitmap(BitmapNode::singleton(
             NodeSlot::Entry(Entry { key, value }),
@@ -22,10 +39,14 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
         ))
     }
 
+    /// Creates a new node, which has a single node child.
     fn singleton_node(node: Node<K, V, 32>, index: usize) -> Self {
         Node::Bitmap(BitmapNode::singleton(NodeSlot::Node(node), index))
     }
 
+    /// Creates a new node with a pair of entries, at the level given by `hash1`. Depending on the
+    /// hashes colliding at this level, this method can return a single pair node, a collision node
+    /// or two nested singleton nodes.
     fn entry_pair(
         hash1: LeveledHash,
         entry1: Entry<K, V>,
@@ -63,19 +84,15 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
         }
     }
 
-    pub(crate) fn get_level(&self, key: &K, hash: LeveledHash) -> Option<&V> {
+    pub(crate) fn get_at_level(&self, key: &K, hash: LeveledHash) -> Option<&V> {
         match self {
-            Node::Bitmap(bitmap_node) => bitmap_node.get_level(key, hash),
+            Node::Bitmap(bitmap_node) => bitmap_node.get_at_level(key, hash),
             Node::Collision(collision_node) => collision_node.get(key),
-            Node::Array(array_node) => array_node.get_level(key, hash),
+            Node::Array(array_node) => array_node.get_at_level(key, hash),
         }
     }
 
-    pub(crate) fn insert(&self, key: K, value: V, hash: u64) -> Update<Self> {
-        self.insert_at_level(key, value, LeveledHash { hash, shift: 0 })
-    }
-
-    fn insert_at_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Self> {
+    pub(crate) fn insert_at_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Self> {
         match self {
             Node::Bitmap(bitmap_node) => bitmap_node.insert_at_level(key, value, hash),
             Node::Collision(collision_node) => collision_node.insert_at_level(key, value, hash),
@@ -83,15 +100,11 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
         }
     }
 
-    pub(crate) fn remove(&self, key: &K, hash: u64) -> Update<Option<Self>> {
-        self.remove_level(key, LeveledHash { hash, shift: 0 })
-    }
-
-    fn remove_level(&self, key: &K, hash: LeveledHash) -> Update<Option<Self>> {
+    pub(crate) fn remove_at_level(&self, key: &K, hash: LeveledHash) -> Update<Option<Self>> {
         match self {
-            Node::Bitmap(bitmap_node) => bitmap_node.remove_level(key, hash),
-            Node::Collision(collision_node) => collision_node.remove_level(key, hash),
-            Node::Array(array_node) => array_node.remove_level(key, hash).map(Some),
+            Node::Bitmap(bitmap_node) => bitmap_node.remove_at_level(key, hash),
+            Node::Collision(collision_node) => collision_node.remove_at_level(key, hash),
+            Node::Array(array_node) => array_node.remove_at_level(key, hash).map(Some),
         }
     }
 }

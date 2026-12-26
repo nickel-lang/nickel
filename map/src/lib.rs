@@ -1,3 +1,15 @@
+//! Persistent maps for the Nickel language implementation.
+//!
+//! This crate implements a persistent map, that is a hashmap that can be shared through cheap
+//! clones (currently a refcount bump). Modifying a map `m`, e.g. by inserting a new element,
+//! returns a new instance that share some of the data with `m`. The latter is still valid and left
+//! untouched.
+//!
+//! This implementation is based off the hashed array mapped trie structure (HAMT), and more
+//! specifically the Clojure implementation of persistent maps. While this implementation is still a
+//! generic map, it is also specialized for the Nickel language and some technical details might
+//! differ from either the original HAMT or the Clojure implementation.
+
 mod node;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -6,20 +18,9 @@ use crate::node::Node;
 
 //TODO: valid branching constant
 
+/// A persistent map.
 #[derive(Clone)]
-enum NodeSlot<K: Clone, V: Clone, const N: usize> {
-    Node(Node<K, V, N>),
-    Entry(Entry<K, V>),
-}
-
-#[derive(Clone)]
-struct Entry<K: Clone, V: Clone> {
-    key: K,
-    value: V,
-}
-
-#[derive(Clone)]
-pub struct Map<K: Clone, V: Clone, const N: usize> {
+pub struct Map<K, V, const N: usize> {
     len: usize,
     root: Option<Node<K, V, N>>,
 }
@@ -29,15 +30,16 @@ const HASH_MASK: u64 = 31;
 /// The result of a mutation (either insertion or deletion). `T` is instantiated for different types
 /// of nodes or node data.
 enum Update<T> {
-    /// The map wasn't mutated (deletion of an element that isn't in the map, insertion of a value
+    /// The structure wasn't mutated (deletion of an element that isn't in the map, insertion of a value
     /// that already exists with the same value)
     Unchanged,
+    /// The map has been mutated.
     Updated {
-        /// Whether a new element was added or an element was removed. `false` indicates an in-place
-        /// modification for insertion or a failed deletion (the key was missing).
+        /// Whether a new element was added or an existing element was removed. `false` indicates an
+        /// in-place modification for insertion, or a failed deletion (the key was missing).
         count_changed: bool,
-        /// The new copy of the node if one was created, or `None` if it didn't need to change (a failed
-        /// deletion).
+        /// The new copy of the structure if one was created, or `None` if it didn't need to change
+        /// (a failed deletion).
         updated: T,
     },
 }
@@ -58,7 +60,7 @@ impl<T> Update<T> {
     }
 }
 
-fn hash_key(key: &impl Hash) -> u64 {
+fn make_hash(key: &impl Hash) -> u64 {
     let mut hasher = DefaultHasher::new();
     key.hash(&mut hasher);
     hasher.finish()
@@ -70,10 +72,10 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
     }
 
     pub fn get(&self, key: &K) -> Option<&V> {
-        self.root.as_ref()?.get_level(
+        self.root.as_ref()?.get_at_level(
             key,
             LeveledHash {
-                hash: hash_key(key),
+                hash: make_hash(key),
                 shift: 0,
             },
         )
@@ -84,7 +86,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
     }
 
     pub fn insert(&self, key: K, value: V) -> Self {
-        let hash = hash_key(&key);
+        let hash = make_hash(&key);
 
         let Some(root) = self.root.as_ref() else {
             return Map {
@@ -97,7 +99,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
             };
         };
 
-        match root.insert(key, value, hash) {
+        match root.insert_at_level(key, value, LeveledHash { hash, shift: 0 }) {
             Update::Unchanged => self.clone(),
             Update::Updated {
                 count_changed,
@@ -110,13 +112,13 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
     }
 
     pub fn remove(&self, key: &K) -> Self {
-        let hash = hash_key(&key);
+        let hash = make_hash(&key);
 
         let Some(root) = self.root.as_ref() else {
             return self.clone();
         };
 
-        match root.remove(key, hash) {
+        match root.remove_at_level(key, LeveledHash { hash, shift: 0 }) {
             Update::Unchanged => self.clone(),
             Update::Updated {
                 count_changed,
