@@ -14,6 +14,21 @@ use crate::{
 };
 
 impl<'ast> Parser<'_, 'ast, '_> {
+    /// Report a missing field name after a `.`, which was just consumed and started at
+    /// `dot_start`. Returns an error node spanning the `.`, to stand for the field name.
+    ///
+    /// The language server relies on this representation to complete incomplete field paths: in
+    /// `foo.bar.`, the error node is the field accessed on `foo.bar`, and in `{ foo.bar. }`, it's
+    /// the last element of the path of a field definition.
+    pub(super) fn report_missing_field(&mut self, dot_start: usize) -> Ast<'ast> {
+        let error = self.unexpected();
+        self.report(error.clone());
+
+        self.alloc
+            .parse_error(error)
+            .spanned(mk_pos(self.file_id, dot_start, self.prev_end()))
+    }
+
     /// Report an error found at the current position. The error is dropped if an error has
     /// already been reported at this position.
     pub(super) fn report(&mut self, error: ParseError) {

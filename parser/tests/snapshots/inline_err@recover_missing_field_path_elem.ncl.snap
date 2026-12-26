@@ -1,0 +1,127 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_missing_field_path_elem.ncl
+---
+## Value
+
+Ast {
+    node: Record(
+        Record {
+            includes: [],
+            field_defs: [
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `a`,
+                                pos: Original(
+                                    2..3
+                                )
+                            }
+                        ),
+                        Ident(
+                            LocIdent {
+                                ident: `b`,
+                                pos: Original(
+                                    4..5
+                                )
+                            }
+                        ),
+                        Expr(
+                            Ast {
+                                node: ParseError(
+                                    UnexpectedToken(
+                                        7..8,
+                                        [
+                                            "identifier",
+                                            "string"
+                                        ]
+                                    )
+                                ),
+                                pos: Original(
+                                    5..6
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                1
+                            ),
+                            pos: Original(
+                                9..10
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        2..10
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `c`,
+                                pos: Original(
+                                    12..13
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                2
+                            ),
+                            pos: Original(
+                                16..17
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        12..17
+                    )
+                }
+            ],
+            open: false
+        }
+    ),
+    pos: Original(
+        0..19
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    7..8,
+    [
+        "identifier",
+        "string"
+    ]
+)
+  |
+1 | { a.b. = 1, c = 2 }
+  |        ^

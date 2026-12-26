@@ -57,7 +57,7 @@
 use crate::{
     ast::{
         Annotation, Ast, AstAlloc, LetBinding, MatchBranch, Node, StringChunk, TryConvert,
-        alloc::CloneTo, pattern::bindings::Bindings as _, record::FieldDef, typ::*,
+        alloc::CloneTo, pattern::bindings::Bindings as _, primop::PrimOp, record::FieldDef, typ::*,
     },
     cache::AstImportResolver,
     environment::Environment,
@@ -2682,6 +2682,19 @@ impl<'ast> Infer<'ast> for Ast<'ast> {
                 let x_ty = ctxt.get_type(*x)?;
                 visitor.visit_term(self, x_ty.clone());
                 Ok(x_ty)
+            }
+            // An access whose field name couldn't be parsed, as in `foo.bar.` (the parser
+            // represents the missing name as an error node). We don't know which field is
+            // accessed, so we don't constrain the record, and the result can have any type.
+            Node::PrimOpApp {
+                op: PrimOp::RecordGet,
+                args: [field, record],
+            } if matches!(field.node, Node::ParseError(_)) => {
+                let ty_res = state.table.fresh_type_uvar(ctxt.var_level);
+                visitor.visit_term(self, ty_res.clone());
+                record.infer(state, ctxt, visitor)?;
+
+                Ok(ty_res)
             }
             // Theoretically, we need to instantiate the type of the head of the primop application,
             // that is, the primop itself. In practice,

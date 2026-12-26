@@ -531,11 +531,10 @@ impl<'ast> Walk<'ast> for &ResolvedField<'ast> {
         visitor: &mut V,
     ) -> Result<(), TypecheckError> {
         match (self.resolved.is_empty(), self.defs.as_slice()) {
-            // This shouldn't happen (fields present in the record should either have a definition
-            // or comes from record resolution).
-            (true, []) => {
-                unreachable!("typechecker internal error: checking a vacant field")
-            }
+            // Fields present in the record either have a definition or come from record
+            // resolution. A field can still be vacant if its only definitions were dropped because
+            // their name is a parse error, as in `{ foo.bar.<error> }`: there's nothing to check.
+            (true, []) => Ok(()),
             (false, []) => self.resolved.walk(state, ctxt, visitor),
             // Special case for a piecewise definition where at most one definition has a value.
             // This won't result in a runtime merge. Instead, it's always equivalent to one field
@@ -744,11 +743,10 @@ impl<'ast> Check<'ast> for &ResolvedField<'ast> {
         ty: UnifType<'ast>,
     ) -> Result<(), TypecheckError> {
         match (self.resolved.is_empty(), self.defs.as_slice()) {
-            // This shouldn't happen (fields present in the record should either have a definition
-            // or comes from record resolution).
-            (true, []) => {
-                unreachable!("typechecker internal error: checking a vacant field")
-            }
+            // Fields present in the record either have a definition or come from record
+            // resolution. A field can still be vacant if its only definitions were dropped because
+            // their name is a parse error, as in `{ foo.bar.<error> }`: there's nothing to check.
+            (true, []) => Ok(()),
             // When there's just one classic field definition and no resolved form, we offload the
             // work to `ShallowRecord::check`.
             (false, []) => self.resolved.check(state, ctxt, visitor, ty),

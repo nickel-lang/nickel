@@ -6,17 +6,40 @@ input_file: parser/resources/invalid/field_access_eof.ncl
 ## Value
 
 Ast {
-    node: ParseError(
-        UnexpectedEOF(
-            FileId(
-                0
-            ),
-            [
-                "identifier",
-                "string"
-            ]
-        )
-    ),
+    node: PrimOpApp {
+        op: RecordGet,
+        args: [
+            Ast {
+                node: ParseError(
+                    UnexpectedEOF(
+                        FileId(
+                            0
+                        ),
+                        [
+                            "identifier",
+                            "string"
+                        ]
+                    )
+                ),
+                pos: Original(
+                    78..79
+                )
+            },
+            Ast {
+                node: Var(
+                    LocIdent {
+                        ident: `foo`,
+                        pos: Original(
+                            75..78
+                        )
+                    }
+                ),
+                pos: Original(
+                    75..78
+                )
+            }
+        ]
+    },
     pos: Original(
         75..79
     )
