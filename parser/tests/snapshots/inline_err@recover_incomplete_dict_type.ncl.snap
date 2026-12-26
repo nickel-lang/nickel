@@ -1,0 +1,99 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_incomplete_dict_type.ncl
+---
+## Value
+
+Ast {
+    node: Annotated {
+        annot: Annotation {
+            typ: None,
+            contracts: [
+                Type {
+                    typ: Contract(
+                        Ast {
+                            node: Record(
+                                Record {
+                                    includes: [],
+                                    field_defs: [
+                                        FieldDef {
+                                            path: [
+                                                Expr(
+                                                    Ast {
+                                                        node: ParseError(
+                                                            UnexpectedToken(
+                                                                8..9,
+                                                                [
+                                                                    "`:`",
+                                                                    "`|`"
+                                                                ]
+                                                            )
+                                                        ),
+                                                        pos: Original(
+                                                            6..7
+                                                        )
+                                                    }
+                                                )
+                                            ],
+                                            metadata: FieldMetadata {
+                                                doc: None,
+                                                annotation: Annotation {
+                                                    typ: None,
+                                                    contracts: []
+                                                },
+                                                opt: false,
+                                                not_exported: false,
+                                                priority: Neutral
+                                            },
+                                            value: None,
+                                            pos: Original(
+                                                6..7
+                                            )
+                                        }
+                                    ],
+                                    open: false
+                                }
+                            ),
+                            pos: Original(
+                                4..9
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        4..9
+                    )
+                }
+            ]
+        },
+        inner: Ast {
+            node: Var(
+                LocIdent {
+                    ident: `x`,
+                    pos: Original(
+                        0..1
+                    )
+                }
+            ),
+            pos: Original(
+                0..1
+            )
+        }
+    },
+    pos: Original(
+        0..9
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    8..9,
+    [
+        "`:`",
+        "`|`"
+    ]
+)
+  |
+1 | x | { _ }
+  |         ^

@@ -157,11 +157,10 @@
       };
 
       # Customize source filtering for Crane as Nickel uses non-standard-Rust
-      # files like `*.lalrpop`.
+      # files like `*.ncl`.
       filterNickelSrc = filterCargoSources:
         let
           mkFilter = regexp: path: _type: builtins.match regexp path != null;
-          lalrpopFilter = mkFilter ".*lalrpop$";
           nclFilter = mkFilter ".*ncl$";
           txtFilter = mkFilter ".*txt$";
           snapFilter = mkFilter ".*snap$";
@@ -182,7 +181,6 @@
           # See https://github.com/ipetkov/crane/blob/master/docs/API.md#libfiltercargosources
           filter = path: type:
             builtins.any (filter: filter path type) [
-              lalrpopFilter
               nclFilter
               txtFilter
               snapFilter
@@ -259,7 +257,7 @@
           # suffixes get added via pnameSuffix
           pname = "nickel-lang";
 
-          # Customize source filtering as Nickel uses non-standard-Rust files like `*.lalrpop`.
+          # Customize source filtering as Nickel uses non-standard-Rust files like `*.ncl`.
           src = filterNickelSrc craneLib.filterCargoSources;
 
           # set of cargo args common to all builds
@@ -407,37 +405,7 @@
               '';
             };
 
-          # In addition to external dependencies, we build the lalrpop file in a
-          # separate derivation because it's expensive to build but needs to be
-          # rebuilt infrequently.
-          cargoArtifacts = craneLib.buildPackage {
-            inherit pname version;
-            pnameSuffix = "-parser-lalrpop";
-            src = craneLib.mkDummySrc {
-              inherit src;
-
-              # after stubbing out, reset things back just enough for lalrpop build
-              extraDummyScript = ''
-                mkdir -p $out/parser/src/
-                cp ${./parser/build.rs} $out/parser/build.rs
-                cp ${./parser/src/grammar.lalrpop} $out/parser/src/grammar.lalrpop
-              '' +
-              # package.build gets set to a dummy file. reset it to use local build.rs
-              # tomlq -i broken (https://github.com/kislyuk/yq/issues/130 not in nixpkgs yet)
-              ''
-                ${pkgs.yq}/bin/tomlq -t 'del(.package.build)' $out/parser/Cargo.toml > tmp
-                mv tmp $out/parser/Cargo.toml
-              '';
-            };
-
-            cargoArtifacts = cargoArtifactsDeps;
-            cargoExtraArgs = "--package nickel-lang-core";
-            # the point of this is to cache lalrpop compilation
-            doInstallCargoArtifacts = true;
-            # we need the target/ directory to be writable
-            installCargoArtifactsMode = "use-zstd";
-            CARGO_PROFILE = profile;
-          };
+          cargoArtifacts = cargoArtifactsDeps;
         in
         rec {
           inherit cargoArtifacts cargoArtifactsDeps;
@@ -611,7 +579,7 @@
           # suffixes get added via pnameSuffix
           pname = "nickel-lang-wasm";
 
-          # Customize source filtering as Nickel uses non-standard-Rust files like `*.lalrpop`.
+          # Customize source filtering as Nickel uses non-standard-Rust files like `*.ncl`.
           src = filterNickelSrc craneLib.filterCargoSources;
 
           cargoExtraArgs = "-p nickel-wasm-repl --target wasm32-unknown-unknown --frozen --offline";

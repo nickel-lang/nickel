@@ -1,0 +1,122 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_match_branch.ncl
+---
+## Value
+
+Ast {
+    node: Match(
+        Match {
+            branches: [
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Enum(
+                            EnumPattern {
+                                tag: LocIdent {
+                                    ident: `A`,
+                                    pos: None
+                                },
+                                pattern: None,
+                                pos: Original(
+                                    8..10
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            8..10
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            1
+                        ),
+                        pos: Original(
+                            14..15
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Enum(
+                            EnumPattern {
+                                tag: LocIdent {
+                                    ident: `B`,
+                                    pos: None
+                                },
+                                pattern: None,
+                                pos: Original(
+                                    17..19
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            17..19
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: ParseError(
+                            UnexpectedToken(
+                                22..23,
+                                [
+                                    "expression"
+                                ]
+                            )
+                        ),
+                        pos: Original(
+                            22..22
+                        )
+                    }
+                },
+                MatchBranch {
+                    pattern: Pattern {
+                        data: Enum(
+                            EnumPattern {
+                                tag: LocIdent {
+                                    ident: `C`,
+                                    pos: None
+                                },
+                                pattern: None,
+                                pos: Original(
+                                    24..26
+                                )
+                            }
+                        ),
+                        alias: None,
+                        pos: Original(
+                            24..26
+                        )
+                    },
+                    guard: None,
+                    body: Ast {
+                        node: Number(
+                            3
+                        ),
+                        pos: Original(
+                            30..31
+                        )
+                    }
+                }
+            ]
+        }
+    ),
+    pos: Original(
+        0..33
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    22..23,
+    [
+        "expression"
+    ]
+)
+  |
+1 | match { 'A => 1, 'B =>, 'C => 3 }
+  |                       ^

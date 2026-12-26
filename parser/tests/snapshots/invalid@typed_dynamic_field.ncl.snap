@@ -5,7 +5,37 @@ input_file: parser/resources/invalid/typed_dynamic_field.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: PrimOpApp {
+        op: RecordStatAccess(
+            LocIdent {
+                ident: `a`,
+                pos: Original(
+                    20..21
+                )
+            }
+        ),
+        args: [
+            Ast {
+                node: ParseError(
+                    InvalidRecordType {
+                        record_span: 0..19,
+                        tail_span: None,
+                        cause: InterpolatedField(
+                            2..17
+                        )
+                    }
+                ),
+                pos: Original(
+                    0..19
+                )
+            }
+        ]
+    },
+    pos: Original(
+        0..21
+    )
+}
 
 ## Errors
 

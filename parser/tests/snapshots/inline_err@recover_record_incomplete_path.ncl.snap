@@ -1,0 +1,67 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_record_incomplete_path.ncl
+---
+## Value
+
+Ast {
+    node: Record(
+        Record {
+            includes: [],
+            field_defs: [
+                FieldDef {
+                    path: [
+                        Expr(
+                            Ast {
+                                node: ParseError(
+                                    UnexpectedToken(
+                                        7..8,
+                                        [
+                                            "identifier",
+                                            "string"
+                                        ]
+                                    )
+                                ),
+                                pos: Original(
+                                    2..6
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: None,
+                    pos: Original(
+                        2..6
+                    )
+                }
+            ],
+            open: false
+        }
+    ),
+    pos: Original(
+        0..8
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    7..8,
+    [
+        "identifier",
+        "string"
+    ]
+)
+  |
+1 | { a.b. }
+  |        ^

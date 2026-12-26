@@ -5,7 +5,37 @@ input_file: parser/resources/invalid/record_duplicate_include.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: Record(
+        Record {
+            includes: [
+                Include {
+                    ident: LocIdent {
+                        ident: `a`,
+                        pos: Original(
+                            10..11
+                        )
+                    },
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    }
+                }
+            ],
+            field_defs: [],
+            open: false
+        }
+    ),
+    pos: Original(
+        0..24
+    )
+}
 
 ## Errors
 

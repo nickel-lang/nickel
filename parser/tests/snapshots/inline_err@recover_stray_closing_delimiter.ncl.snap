@@ -1,0 +1,104 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_stray_closing_delimiter.ncl
+---
+## Value
+
+Ast {
+    node: Record(
+        Record {
+            includes: [],
+            field_defs: [
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `a`,
+                                pos: Original(
+                                    2..3
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                1
+                            ),
+                            pos: Original(
+                                6..7
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        2..7
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `b`,
+                                pos: Original(
+                                    11..12
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                2
+                            ),
+                            pos: Original(
+                                15..16
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        11..16
+                    )
+                }
+            ],
+            open: false
+        }
+    ),
+    pos: Original(
+        0..18
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    8..9,
+    [
+        "`,`",
+        "`;`",
+        "`}`"
+    ]
+)
+  |
+1 | { a = 1 ), b = 2 }
+  |         ^

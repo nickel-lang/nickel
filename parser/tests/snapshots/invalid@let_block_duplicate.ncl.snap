@@ -5,7 +5,27 @@ input_file: parser/resources/invalid/let_block_duplicate.ncl
 ---
 ## Value
 
-<none>
+Ast {
+    node: ParseError(
+        DuplicateIdentInLetBlock {
+            ident: LocIdent {
+                ident: `x`,
+                pos: Original(
+                    11..12
+                )
+            },
+            prev_ident: LocIdent {
+                ident: `x`,
+                pos: Original(
+                    4..5
+                )
+            }
+        }
+    ),
+    pos: Original(
+        0..21
+    )
+}
 
 ## Errors
 

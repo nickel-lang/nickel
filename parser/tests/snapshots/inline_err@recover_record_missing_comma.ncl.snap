@@ -1,0 +1,126 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_record_missing_comma.ncl
+---
+## Value
+
+Ast {
+    node: Record(
+        Record {
+            includes: [],
+            field_defs: [
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `a`,
+                                pos: Original(
+                                    2..3
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: App {
+                                head: Ast {
+                                    node: Number(
+                                        1
+                                    ),
+                                    pos: Original(
+                                        6..7
+                                    )
+                                },
+                                args: [
+                                    Ast {
+                                        node: Var(
+                                            LocIdent {
+                                                ident: `b`,
+                                                pos: Original(
+                                                    8..9
+                                                )
+                                            }
+                                        ),
+                                        pos: Original(
+                                            8..9
+                                        )
+                                    }
+                                ]
+                            },
+                            pos: Original(
+                                6..9
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        2..9
+                    )
+                },
+                FieldDef {
+                    path: [
+                        Ident(
+                            LocIdent {
+                                ident: `c`,
+                                pos: Original(
+                                    15..16
+                                )
+                            }
+                        )
+                    ],
+                    metadata: FieldMetadata {
+                        doc: None,
+                        annotation: Annotation {
+                            typ: None,
+                            contracts: []
+                        },
+                        opt: false,
+                        not_exported: false,
+                        priority: Neutral
+                    },
+                    value: Some(
+                        Ast {
+                            node: Number(
+                                3
+                            ),
+                            pos: Original(
+                                19..20
+                            )
+                        }
+                    ),
+                    pos: Original(
+                        15..20
+                    )
+                }
+            ],
+            open: false
+        }
+    ),
+    pos: Original(
+        0..22
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    10..11,
+    [
+        "`,`",
+        "`;`",
+        "`}`"
+    ]
+)
+  |
+1 | { a = 1 b = 2, c = 3 }
+  |           ^

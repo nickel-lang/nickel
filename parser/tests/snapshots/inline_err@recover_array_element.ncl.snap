@@ -1,0 +1,57 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_array_element.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: Number(
+                    1
+                ),
+                pos: Original(
+                    1..2
+                )
+            },
+            Ast {
+                node: ParseError(
+                    UnexpectedToken(
+                        7..8,
+                        [
+                            "expression"
+                        ]
+                    )
+                ),
+                pos: Original(
+                    4..7
+                )
+            },
+            Ast {
+                node: Number(
+                    3
+                ),
+                pos: Original(
+                    9..10
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..11
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    7..8,
+    [
+        "expression"
+    ]
+)
+  |
+1 | [1, 2 +, 3]
+  |        ^

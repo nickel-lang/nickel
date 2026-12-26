@@ -1,10 +1,13 @@
-//! Tests of the parser over a corpus of real Nickel code (see [corpus]).
+//! Tests of the parser over a corpus of real Nickel code (see [corpus]), and over mutants of it
+//! (see [mutate]).
 //!
 //! # Golden outcomes
 //!
 //! The `golden` test compares the parser's outcome on every input of the corpus with the outcome
 //! recorded in `golden.txt`: either the parsed value, positions included, or the fact that the
-//! input was rejected.
+//! input was rejected. The outcomes were initially recorded from the LALRPOP-generated parser that
+//! the recursive descent parser replaced, so that this test carries on the differential testing
+//! that guided the rewrite.
 //!
 //! An outcome is recorded as a digest of its rendering, and is keyed by a digest of the input
 //! (and of its entry point). Inputs that are not in the golden file, such as inputs that were
@@ -14,14 +17,27 @@
 //! When the parser's output changes on purpose, update the golden file with
 //! `NICKEL_CORPUS_BLESS=1`.
 //!
+//! # Robustness
+//!
+//! The `mutations` test parses token-level mutants of the small inputs of the corpus, which are
+//! mostly invalid. It requires that the parser doesn't panic, that it always produces a term,
+//! that it reports an error whenever the term contains an error node, and that spans are
+//! consistent (see [common::spans]).
+//!
 //! Set `NICKEL_CORPUS_FILTER=<substring>` to only run the cases whose name contains the given
-//! substring.
+//! substring. Set `NICKEL_CORPUS_MUTANTS=<count>` and `NICKEL_CORPUS_SEED=<seed>` to fuzz more (or
+//! differently) than the default.
+//!
+//! Set `NICKEL_CORPUS_DUMP=<file>` to write a digest of the outcome of each mutant (value and
+//! errors) to a file. To check that a refactoring doesn't change the behavior of the parser on
+//! invalid inputs, compare the dumps before and after.
 
 #[path = "../common/mod.rs"]
 mod common;
 mod corpus;
+mod mutate;
 
-use common::parsers;
+use common::{parsers, spans};
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -30,8 +46,9 @@ use std::{
 };
 
 use nickel_lang_parser::{
-    ast::AstAlloc,
+    ast::{Ast, AstAlloc, Node},
     files::{FileId, Files},
+    traverse::TraverseAlloc,
 };
 
 use common::parsers::{Entry, Outcome};
@@ -42,6 +59,14 @@ const MAX_REPORTED: usize = 10;
 
 fn filter() -> Option<String> {
     std::env::var("NICKEL_CORPUS_FILTER").ok()
+}
+
+fn env_number(var: &str, default: u64) -> u64 {
+    std::env::var(var).map_or(default, |value| {
+        value
+            .parse()
+            .unwrap_or_else(|_| panic!("{var} must be a number"))
+    })
 }
 
 /// The primary corpus, filtered by `NICKEL_CORPUS_FILTER`.
@@ -249,6 +274,111 @@ fn report_failures(what: &str, total: usize, failures: &[(&Case, String)]) {
     }
 
     panic!("{report}");
+}
+
+/// Whether an AST contains a parse error node.
+fn contains_error_node<'ast>(ast: &'ast Ast<'ast>) -> bool {
+    ast.find_map(|ast: &Ast<'_>| matches!(ast.node, Node::ParseError(_)).then_some(()))
+        .is_some()
+}
+
+/// Check the invariants of the terms that the parser produces for `source`, whether it's valid
+/// or not. Returns a description of the violations, if any.
+fn check_term(file_id: FileId, source: &str) -> Option<String> {
+    let alloc = AstAlloc::new();
+
+    let Some((ast, errors)) = parsers::parse_term(&alloc, file_id, source) else {
+        return Some(String::from("the parser didn't produce a term"));
+    };
+
+    let ast = alloc.alloc(ast);
+
+    if errors.is_empty() && contains_error_node(ast) {
+        return Some(String::from(
+            "the term contains an error node, but no error was reported",
+        ));
+    }
+
+    let violations = spans::check(ast, source);
+
+    (!violations.is_empty()).then(|| {
+        violations
+            .iter()
+            .map(|violation| {
+                let text = source
+                    .get(violation.span.to_range())
+                    .unwrap_or("<invalid span>");
+                let text = text.lines().take(3).collect::<Vec<_>>().join("\n");
+                format!("{violation}: {text:?}")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
+}
+
+#[test]
+fn mutations() {
+    let count = env_number("NICKEL_CORPUS_MUTANTS", 20_000) as usize;
+    let seed = env_number("NICKEL_CORPUS_SEED", 0x5eed);
+
+    // We don't apply the filter before mutation, so that the names of the mutants (and the mutants
+    // themselves) don't depend on it.
+    let mut mutants = mutate::mutants(&corpus::collect(), count, seed);
+
+    if let Some(filter) = filter() {
+        mutants.retain(|case| case.name.contains(&filter));
+    }
+
+    let mut failures = Vec::new();
+    let mut dump = std::env::var("NICKEL_CORPUS_DUMP")
+        .ok()
+        .map(|_| String::new());
+
+    for case in &mutants {
+        let file_id = Files::empty().add(case.name.as_str(), case.source.clone());
+        let alloc = AstAlloc::new();
+        let outcome = parse_catching(&alloc, file_id, case);
+
+        if let (Some(dump), Ok(outcome)) = (&mut dump, &outcome) {
+            let digest = fnv1a(format!("{:?}\0{:?}", outcome.value, outcome.errors).as_bytes());
+            dump.push_str(&format!("{} {digest:016x}\n", golden_key(case)));
+        }
+
+        let failure = match outcome {
+            Err(message) => Some(format!("the parser panicked: {message}")),
+            Ok(_) if case.entry != Entry::Term => None,
+            Ok(_) => catch_panic(|| check_term(file_id, &case.source))
+                .unwrap_or_else(|message| Some(format!("the parser panicked: {message}"))),
+        };
+
+        failures.extend(failure.map(|failure| (case, failure)));
+    }
+
+    if let (Some(dump), Ok(path)) = (dump, std::env::var("NICKEL_CORPUS_DUMP")) {
+        fs::write(path, dump).expect("couldn't write the dump");
+    }
+
+    println!("{} mutants", mutants.len());
+    report_failures("break an invariant", mutants.len(), &failures);
+}
+
+/// Check the invariants of [check_term] on the corpus.
+#[test]
+fn invariants() {
+    let cases: Vec<_> = primary_corpus()
+        .into_iter()
+        .filter(|case| case.entry == Entry::Term)
+        .collect();
+
+    let failures: Vec<_> = cases
+        .iter()
+        .filter_map(|case| {
+            let file_id = Files::empty().add(case.name.as_str(), case.source.clone());
+            check_term(file_id, &case.source).map(|failure| (case, failure))
+        })
+        .collect();
+
+    report_failures("break an invariant", cases.len(), &failures);
 }
 
 /// The golden file is keyed by digests: check that distinct inputs of the corpus get distinct

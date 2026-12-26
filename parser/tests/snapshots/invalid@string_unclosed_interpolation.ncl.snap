@@ -12,13 +12,8 @@ Ast {
                 0
             ),
             [
-                "\"str literal\"",
-                "\"str esc char\"",
-                "\"multstr literal\"",
-                "\"%{\"",
-                "\"multstr %{\"",
-                "\"\\\"\"",
-                "\"\\\"%\""
+                "`}`",
+                "`\"`"
             ]
         )
     ),
@@ -34,13 +29,7 @@ UnexpectedEOF(
         0
     ),
     [
-        "\"str literal\"",
-        "\"str esc char\"",
-        "\"multstr literal\"",
-        "\"%{\"",
-        "\"multstr %{\"",
-        "\"\\\"\"",
-        "\"\\\"%\""
+        "`\"`"
     ]
 )
   |

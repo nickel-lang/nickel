@@ -1,4 +1,20 @@
-//! Additional AST nodes for the common UniTerm syntax (see RFC002 for more details).
+//! Additional AST nodes for the common UniTerm syntax.
+//!
+//! Terms and types share a single syntax, the uniterm syntax (see RFC002,
+//! `rfcs/002-merge-types-terms-syntax.md`). However, it's only a front end: the rest of the
+//! interpreter needs terms and types to be separate objects. The parser thus converts each uniterm
+//! to either an [Ast] or a [Type], depending on where it's used.
+//!
+//! Most constructs are unambiguously a term or a type: `e1 + e2` is always parsed as a term, and
+//! `e1 -> e2` as a type. The latter can still be used as a term: it's parsed as a type first, and a
+//! term is then derived from it.
+//!
+//! Variables and records are the exceptions: they can be either, and [UniTermNode] has dedicated
+//! variants to represent them until their usage determines which one they are. A record can't just
+//! be parsed as a term, and converted to a type if needed, because the result would be different.
+//! For example, in `forall a. {foo : a}`, `a` is the variable bound by the `forall`. Converting the
+//! record to a term first would turn `a` into a contract, because a term can't refer to the type
+//! variables that are bound around it (see `FixTypeVars::fix_type_vars`).
 use indexmap::{IndexMap, map::Entry};
 
 use crate::{
@@ -13,6 +29,7 @@ use crate::{
     identifier::{Ident, LocIdent},
     position::{RawSpan, TermPos},
     typ::{DictTypeFlavour, EnumRowsF, RecordRowsF, TypeF, VarKind},
+    utils::ensure_stack,
 };
 
 use std::{
@@ -465,11 +482,6 @@ impl<'ast> UniRecord<'ast> {
             pos: self.pos,
         })
     }
-
-    pub fn with_pos(mut self, pos: TermPos) -> Self {
-        self.pos = pos;
-        self
-    }
 }
 
 impl<'ast> TryConvert<'ast, UniRecord<'ast>> for Ast<'ast> {
@@ -762,7 +774,8 @@ impl<'ast> FixTypeVars<'ast> for Type<'ast> {
 
         let build_fixed = |new_type: TypeUnr<'ast>| -> Self { Type { typ: new_type, pos } };
 
-        match self.typ {
+        // Types can be arbitrarily nested.
+        ensure_stack(|| match self.typ {
             TypeF::Dyn
             | TypeF::Number
             | TypeF::Bool
@@ -873,7 +886,7 @@ impl<'ast> FixTypeVars<'ast> for Type<'ast> {
                     build_fixed(TypeF::Record(rrows))
                 ))
             }
-        }
+        })
     }
 }
 

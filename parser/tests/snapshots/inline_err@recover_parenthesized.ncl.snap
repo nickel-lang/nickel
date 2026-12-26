@@ -1,0 +1,62 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_parenthesized.ncl
+---
+## Value
+
+Ast {
+    node: App {
+        head: Ast {
+            node: Var(
+                LocIdent {
+                    ident: `f`,
+                    pos: Original(
+                        0..1
+                    )
+                }
+            ),
+            pos: Original(
+                0..1
+            )
+        },
+        args: [
+            Ast {
+                node: ParseError(
+                    UnexpectedToken(
+                        6..7,
+                        [
+                            "expression"
+                        ]
+                    )
+                ),
+                pos: Original(
+                    2..7
+                )
+            },
+            Ast {
+                node: Number(
+                    2
+                ),
+                pos: Original(
+                    8..9
+                )
+            }
+        ]
+    },
+    pos: Original(
+        0..9
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    6..7,
+    [
+        "expression"
+    ]
+)
+  |
+1 | f (1 +) 2
+  |       ^

@@ -1,0 +1,50 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_interpolation.ncl
+---
+## Value
+
+Ast {
+    node: StringChunks(
+        [
+            Literal(
+                "a "
+            ),
+            Expr(
+                Ast {
+                    node: ParseError(
+                        UnexpectedToken(
+                            10..11,
+                            [
+                                "expression"
+                            ]
+                        )
+                    ),
+                    pos: Original(
+                        6..9
+                    )
+                },
+                0
+            ),
+            Literal(
+                " b"
+            )
+        ]
+    ),
+    pos: Original(
+        0..14
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    10..11,
+    [
+        "expression"
+    ]
+)
+  |
+1 | "a %{ 1 + } b"
+  |           ^

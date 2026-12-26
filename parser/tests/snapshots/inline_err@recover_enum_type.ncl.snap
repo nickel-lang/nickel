@@ -1,0 +1,78 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_enum_type.ncl
+---
+## Value
+
+Ast {
+    node: Annotated {
+        annot: Annotation {
+            typ: Some(
+                Type {
+                    typ: Enum(
+                        EnumRows(
+                            Extend {
+                                row: EnumRowF {
+                                    id: LocIdent {
+                                        ident: `a`,
+                                        pos: None
+                                    },
+                                    typ: None
+                                },
+                                tail: EnumRows(
+                                    Extend {
+                                        row: EnumRowF {
+                                            id: LocIdent {
+                                                ident: `b`,
+                                                pos: None
+                                            },
+                                            typ: None
+                                        },
+                                        tail: EnumRows(
+                                            Empty
+                                        )
+                                    }
+                                )
+                            }
+                        )
+                    ),
+                    pos: Original(
+                        4..19
+                    )
+                }
+            ),
+            contracts: []
+        },
+        inner: Ast {
+            node: Var(
+                LocIdent {
+                    ident: `x`,
+                    pos: Original(
+                        0..1
+                    )
+                }
+            ),
+            pos: Original(
+                0..1
+            )
+        }
+    },
+    pos: Original(
+        0..19
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    11..12,
+    [
+        "enum tag",
+        "`;`",
+        "`|]`"
+    ]
+)
+  |
+1 | x : [| 'a, 1, 'b |]
+  |            ^

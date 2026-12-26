@@ -1,0 +1,96 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/inline/err/recover_skip_delimited.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: App {
+                    head: Ast {
+                        node: Var(
+                            LocIdent {
+                                ident: `f`,
+                                pos: Original(
+                                    1..2
+                                )
+                            }
+                        ),
+                        pos: Original(
+                            1..2
+                        )
+                    },
+                    args: [
+                        Ast {
+                            node: ParseError(
+                                UnexpectedToken(
+                                    8..9,
+                                    [
+                                        "expression"
+                                    ]
+                                )
+                            ),
+                            pos: Original(
+                                3..9
+                            )
+                        },
+                        Ast {
+                            node: Array(
+                                [
+                                    Ast {
+                                        node: Number(
+                                            2
+                                        ),
+                                        pos: Original(
+                                            11..12
+                                        )
+                                    },
+                                    Ast {
+                                        node: Number(
+                                            3
+                                        ),
+                                        pos: Original(
+                                            14..15
+                                        )
+                                    }
+                                ]
+                            ),
+                            pos: Original(
+                                10..16
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    1..16
+                )
+            },
+            Ast {
+                node: Number(
+                    4
+                ),
+                pos: Original(
+                    18..19
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..20
+    )
+}
+
+## Errors
+
+UnexpectedToken(
+    8..9,
+    [
+        "expression"
+    ]
+)
+  |
+1 | [f (1 + ) [2, 3], 4]
+  |         ^
