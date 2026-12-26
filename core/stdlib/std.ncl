@@ -664,7 +664,7 @@
           |> match {
             [[], ys] => ys,
             [xs, []] => xs,
-            [[x, ..rest_xs],  [y, ..rest_ys]] =>
+            [[x, ..rest_xs], [y, ..rest_ys]] =>
               if cmp x y == 'Greater then
                 [y] @ merge first rest_ys
               else
@@ -1177,7 +1177,8 @@
         # => []
         ```
       "%
-      = fun f => match {
+      = fun f =>
+        match {
           [] => [],
           xs @ [x1, ..xs'] =>
             let op = fun { chunks, current_key, start, end } x =>
