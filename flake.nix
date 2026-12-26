@@ -254,7 +254,13 @@
       # well as rust tools (like clippy)
       mkCraneArtifacts = { rust ? mkRust { }, noRunBench ? false, profile ? "release" }:
         let
-          craneLib = craneOverrideToolchain rust;
+          # Checks build with the dev profile. Debug info would slow them down
+          # and nobody attaches a debugger to them. Set this on every
+          # derivation, or cargo rebuilds the dependencies.
+          craneLib = (craneOverrideToolchain rust).overrideScope (final: prev:
+            pkgs.lib.optionalAttrs (profile == "dev") {
+              mkCargoDerivation = args: prev.mkCargoDerivation (args // { CARGO_PROFILE_DEV_DEBUG = "0"; });
+            });
 
           # suffixes get added via pnameSuffix
           pname = "nickel-lang";
