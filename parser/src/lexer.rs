@@ -29,11 +29,7 @@
 //! `0`, this is the end of the current interpolated expressions, and we leave the normal mode and
 //! go back to string mode. In our example, this is the second `}`: at this point, the lexer knows
 //! that the coming characters must be lexed as string tokens, and not as normal tokens.
-use crate::{
-    ast::Number,
-    error::LexicalError,
-    utils::{parse_number_base, parse_number_sci},
-};
+use crate::{ast::Number, error::LexicalError};
 
 use logos::Logos;
 use std::ops::Range;
@@ -70,13 +66,13 @@ pub enum NormalToken<'input> {
     // also with the identifier regex in `std.package.Manifest`
     #[regex("_*[a-zA-Z][_a-zA-Z0-9-']*")]
     Identifier(&'input str),
-    #[regex("[0-9]*\\.?[0-9]+([eE][+\\-]?[0-9]+)?", |lex| parse_number_sci(lex.slice()).ok())]
+    #[regex("[0-9]*\\.?[0-9]+([eE][+\\-]?[0-9]+)?", |lex| Number::from_sci_str(lex.slice()))]
     DecNumLiteral(Number),
-    #[regex("0x[A-Fa-f0-9]+", |lex| parse_number_base(16, &lex.slice()[2..]).ok())]
+    #[regex("0x[A-Fa-f0-9]+", |lex| Number::from_str_radix(&lex.slice()[2..], 16))]
     HexNumLiteral(Number),
-    #[regex("0o[0-7]+", |lex| parse_number_base(8, &lex.slice()[2..]).ok())]
+    #[regex("0o[0-7]+", |lex| Number::from_str_radix(&lex.slice()[2..], 8))]
     OctNumLiteral(Number),
-    #[regex("0b[01]+", |lex| parse_number_base(2, &lex.slice()[2..]).ok())]
+    #[regex("0b[01]+", |lex| Number::from_str_radix(&lex.slice()[2..], 2))]
     BinNumLiteral(Number),
 
     // **IMPORTANT**
@@ -546,7 +542,7 @@ type NormalLexer<'input> = logos::Lexer<'input, NormalToken<'input>>;
 type StringLexer<'input> = logos::Lexer<'input, StringToken<'input>>;
 type MultiStringLexer<'input> = logos::Lexer<'input, MultiStringToken<'input>>;
 
-pub enum ModalLexer<'input> {
+enum ModalLexer<'input> {
     Normal {
         mode_data: NormalData,
         logos_lexer: NormalLexer<'input>,
@@ -583,7 +579,7 @@ impl<'input> Iterator for ModalLexer<'input> {
 
 /// State associated to the lexer in multiline string mode.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub struct MultiStrData {
+struct MultiStrData {
     /// The number of characters of the starting delimiter, required to correctly detect the end of
     /// multiline strings.
     percent_count: usize,
@@ -594,7 +590,7 @@ pub struct MultiStrData {
 
 /// State associated to the lexer in normal mode.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct NormalData {
+struct NormalData {
     /// The current brace counter to determine if a closing brace is the end of
     /// an interpolated expression.
     brace_count: usize,
@@ -610,7 +606,7 @@ impl NormalData {
 /// when entering a new mode and popped when a mode is exited. The associated mode data are
 /// restored when restoring a previous mode.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Mode {
+enum Mode {
     /// When lexing a normal (double quotes) string.
     String,
     /// When lexing a multiline string.
@@ -627,11 +623,11 @@ pub struct Lexer<'input> {
     // replacing it first by something else, whence the `Option`. `lexer` should never be none
     // excepted in an non observable intermediate state during mode switching.
     /// The modal lexer.
-    pub lexer: Option<ModalLexer<'input>>,
+    lexer: Option<ModalLexer<'input>>,
     /// The mode stack. Whenever a new mode is entered (starting to lex a string for example), the
     /// previous mode together with its associated state is pushed on this stack. It can be then
     /// restored once the current mode is exited (in the string example, when the string ends).
-    pub modes: Vec<Mode>,
+    modes: Vec<Mode>,
 }
 
 impl<'input> Lexer<'input> {

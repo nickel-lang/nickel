@@ -62,15 +62,6 @@ impl RawSpan {
         }
     }
 
-    /// Create a `RawSpan` from a span as represented by the codespan library.
-    pub fn from_codespan(src_id: FileId, span: codespan::Span) -> Self {
-        RawSpan {
-            src_id,
-            start: span.start(),
-            end: span.end(),
-        }
-    }
-
     /// Create a span from a numeric range. If either start or end is too large to be represented,
     /// `u32::MAX` is used instead.
     pub fn from_range<T>(src_id: FileId, range: Range<T>) -> Self
@@ -197,20 +188,6 @@ impl TermPos {
             TermPos::Original(x) | TermPos::Inherited(x) => x,
             TermPos::None => panic!("TermPos::unwrap"),
         }
-    }
-
-    /// Try to set the position to inherited, if it wasn't already. If `self` was `None`, `None` is
-    /// returned.
-    pub fn into_inherited(self) -> Self {
-        match self {
-            TermPos::Original(pos) => TermPos::Inherited(pos),
-            p => p,
-        }
-    }
-
-    /// Check whether this span contains a position.
-    pub fn contains(&self, pos: RawPos) -> bool {
-        self.as_opt_ref().is_some_and(|sp| sp.contains(pos))
     }
 
     /// Fuse two positions if they are from the same source file.

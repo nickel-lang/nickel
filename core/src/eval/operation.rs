@@ -38,7 +38,6 @@ use crate::{
 };
 
 use base64::Engine;
-use nickel_lang_parser::utils::parse_number_sci;
 
 #[cfg(feature = "metrics")]
 use crate::pretty::PrettyPrintCap;
@@ -878,7 +877,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
             UnaryOp::DebugString => Ok(NickelValue::string(value.to_string(), pos_op_inh).into()),
             UnaryOp::NumberFromString => {
                 if let Some(s) = value.as_string() {
-                    let n = parse_number_sci(s).map_err(|_| {
+                    let n = Number::from_sci_str(s).ok_or_else(|| {
                         Box::new(EvalErrorKind::Other(
                             format!(
                                 "number/from_string: invalid number literal `{}`",

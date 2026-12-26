@@ -1,6 +1,4 @@
 //! Additional AST nodes for the common UniTerm syntax (see RFC002 for more details).
-use super::{error::InvalidRecordTypeError, *};
-use error::ParseError;
 use indexmap::{IndexMap, map::Entry};
 
 use crate::{
@@ -11,7 +9,8 @@ use crate::{
         *,
     },
     environment::Environment,
-    identifier::Ident,
+    error::{InvalidRecordTypeError, ParseError},
+    identifier::{Ident, LocIdent},
     position::{RawSpan, TermPos},
     typ::{DictTypeFlavour, EnumRowsF, RecordRowsF, TypeF, VarKind},
 };
