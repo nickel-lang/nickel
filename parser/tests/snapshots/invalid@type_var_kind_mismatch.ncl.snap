@@ -1,0 +1,23 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/type_var_kind_mismatch.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+TypeVariableKindMismatch {
+    ty_var: LocIdent {
+        ident: `r`,
+        pos: Original(
+            32..33
+        )
+    },
+    span: 8..36
+}
+  |
+1 | let f : forall r. {; r} -> [| ; r |] = null in f
+  |                                 ^

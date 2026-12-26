@@ -1,0 +1,374 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/valid/strings.ncl
+---
+## Value
+
+Ast {
+    node: Array(
+        [
+            Ast {
+                node: StringChunks(
+                    [
+                        Literal(
+                            "plain"
+                        )
+                    ]
+                ),
+                pos: Original(
+                    4..11
+                )
+            },
+            Ast {
+                node: StringChunks(
+                    [
+                        Literal(
+                            "escapes: \n \t \" \\ %{"
+                        )
+                    ]
+                ),
+                pos: Original(
+                    15..41
+                )
+            },
+            Ast {
+                node: StringChunks(
+                    [
+                        Literal(
+                            "interpolation: "
+                        ),
+                        Expr(
+                            Ast {
+                                node: Var(
+                                    LocIdent {
+                                        ident: `x`,
+                                        pos: Original(
+                                            63..64
+                                        )
+                                    }
+                                ),
+                                pos: Original(
+                                    63..64
+                                )
+                            },
+                            0
+                        ),
+                        Literal(
+                            " and "
+                        ),
+                        Expr(
+                            Ast {
+                                node: PrimOpApp {
+                                    op: RecordStatAccess(
+                                        LocIdent {
+                                            ident: `a`,
+                                            pos: Original(
+                                                93..94
+                                            )
+                                        }
+                                    ),
+                                    args: [
+                                        Ast {
+                                            node: Record(
+                                                Record {
+                                                    includes: [],
+                                                    field_defs: [
+                                                        FieldDef {
+                                                            path: [
+                                                                Ident(
+                                                                    LocIdent {
+                                                                        ident: `a`,
+                                                                        pos: Original(
+                                                                            74..75
+                                                                        )
+                                                                    }
+                                                                )
+                                                            ],
+                                                            metadata: FieldMetadata {
+                                                                doc: None,
+                                                                annotation: Annotation {
+                                                                    typ: None,
+                                                                    contracts: []
+                                                                },
+                                                                opt: false,
+                                                                not_exported: false,
+                                                                priority: Neutral
+                                                            },
+                                                            value: Some(
+                                                                Ast {
+                                                                    node: StringChunks(
+                                                                        [
+                                                                            Literal(
+                                                                                "nested "
+                                                                            ),
+                                                                            Expr(
+                                                                                Ast {
+                                                                                    node: Var(
+                                                                                        LocIdent {
+                                                                                            ident: `y`,
+                                                                                            pos: Original(
+                                                                                                88..89
+                                                                                            )
+                                                                                        }
+                                                                                    ),
+                                                                                    pos: Original(
+                                                                                        88..89
+                                                                                    )
+                                                                                },
+                                                                                0
+                                                                            )
+                                                                        ]
+                                                                    ),
+                                                                    pos: Original(
+                                                                        78..91
+                                                                    )
+                                                                }
+                                                            ),
+                                                            pos: Original(
+                                                                74..91
+                                                            )
+                                                        }
+                                                    ],
+                                                    open: false
+                                                }
+                                            ),
+                                            pos: Original(
+                                                73..92
+                                            )
+                                        }
+                                    ]
+                                },
+                                pos: Original(
+                                    73..94
+                                )
+                            },
+                            0
+                        )
+                    ]
+                ),
+                pos: Original(
+                    45..97
+                )
+            },
+            Ast {
+                node: StringChunks(
+                    [
+                        Literal(
+                            "multiline\n  indented "
+                        ),
+                        Expr(
+                            Ast {
+                                node: Var(
+                                    LocIdent {
+                                        ident: `x`,
+                                        pos: Original(
+                                            136..137
+                                        )
+                                    }
+                                ),
+                                pos: Original(
+                                    136..137
+                                )
+                            },
+                            0
+                        ),
+                        Literal(
+                            "\nstripped"
+                        )
+                    ]
+                ),
+                pos: Original(
+                    101..156
+                )
+            },
+            Ast {
+                node: StringChunks(
+                    [
+                        Literal(
+                            "raw %{not interpolated} "
+                        ),
+                        Expr(
+                            Ast {
+                                node: Var(
+                                    LocIdent {
+                                        ident: `interpolated`,
+                                        pos: Original(
+                                            191..203
+                                        )
+                                    }
+                                ),
+                                pos: Original(
+                                    191..203
+                                )
+                            },
+                            0
+                        )
+                    ]
+                ),
+                pos: Original(
+                    160..207
+                )
+            },
+            Ast {
+                node: Record(
+                    Record {
+                        includes: [],
+                        field_defs: [
+                            FieldDef {
+                                path: [
+                                    Ident(
+                                        LocIdent {
+                                            ident: `tag`,
+                                            pos: None
+                                        }
+                                    )
+                                ],
+                                metadata: FieldMetadata {
+                                    doc: None,
+                                    annotation: Annotation {
+                                        typ: None,
+                                        contracts: []
+                                    },
+                                    opt: false,
+                                    not_exported: false,
+                                    priority: Neutral
+                                },
+                                value: Some(
+                                    Ast {
+                                        node: EnumVariant {
+                                            tag: LocIdent {
+                                                ident: `SymbolicString`,
+                                                pos: None
+                                            },
+                                            arg: None
+                                        },
+                                        pos: None
+                                    }
+                                ),
+                                pos: None
+                            },
+                            FieldDef {
+                                path: [
+                                    Ident(
+                                        LocIdent {
+                                            ident: `prefix`,
+                                            pos: None
+                                        }
+                                    )
+                                ],
+                                metadata: FieldMetadata {
+                                    doc: None,
+                                    annotation: Annotation {
+                                        typ: None,
+                                        contracts: []
+                                    },
+                                    opt: false,
+                                    not_exported: false,
+                                    priority: Neutral
+                                },
+                                value: Some(
+                                    Ast {
+                                        node: EnumVariant {
+                                            tag: LocIdent {
+                                                ident: `js2`,
+                                                pos: None
+                                            },
+                                            arg: None
+                                        },
+                                        pos: None
+                                    }
+                                ),
+                                pos: None
+                            },
+                            FieldDef {
+                                path: [
+                                    Ident(
+                                        LocIdent {
+                                            ident: `fragments`,
+                                            pos: None
+                                        }
+                                    )
+                                ],
+                                metadata: FieldMetadata {
+                                    doc: None,
+                                    annotation: Annotation {
+                                        typ: None,
+                                        contracts: []
+                                    },
+                                    opt: false,
+                                    not_exported: false,
+                                    priority: Neutral
+                                },
+                                value: Some(
+                                    Ast {
+                                        node: Array(
+                                            [
+                                                Ast {
+                                                    node: StringChunks(
+                                                        [
+                                                            Literal(
+                                                                "symbolic "
+                                                            )
+                                                        ]
+                                                    ),
+                                                    pos: None
+                                                },
+                                                Ast {
+                                                    node: Var(
+                                                        LocIdent {
+                                                            ident: `x`,
+                                                            pos: Original(
+                                                                229..230
+                                                            )
+                                                        }
+                                                    ),
+                                                    pos: Original(
+                                                        229..230
+                                                    )
+                                                }
+                                            ]
+                                        ),
+                                        pos: None
+                                    }
+                                ),
+                                pos: None
+                            }
+                        ],
+                        open: false
+                    }
+                ),
+                pos: Original(
+                    211..233
+                )
+            },
+            Ast {
+                node: EnumVariant {
+                    tag: LocIdent {
+                        ident: `plain_tag`,
+                        pos: None
+                    },
+                    arg: None
+                },
+                pos: Original(
+                    237..247
+                )
+            },
+            Ast {
+                node: EnumVariant {
+                    tag: LocIdent {
+                        ident: `quoted tag`,
+                        pos: None
+                    },
+                    arg: None
+                },
+                pos: Original(
+                    251..264
+                )
+            }
+        ]
+    ),
+    pos: Original(
+        0..267
+    )
+}

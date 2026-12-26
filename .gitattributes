@@ -1,0 +1,3 @@
+# The parser's fixtures are compared byte for byte and their spans count bytes, so check them out
+# with LF line endings on Windows too.
+parser/resources/** text eol=lf

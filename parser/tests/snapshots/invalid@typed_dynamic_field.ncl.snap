@@ -1,0 +1,21 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/typed_dynamic_field.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+InvalidRecordType {
+    record_span: 0..19,
+    tail_span: None,
+    cause: InterpolatedField(
+        2..17
+    )
+}
+  |
+1 | { "%{x}" : Number }.a
+  | ^^^^^^^^^^^^^^^^^^^

@@ -1,0 +1,19 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/record_include_and_field.ncl
+---
+## Value
+
+<none>
+
+## Errors
+
+MultipleFieldDecls {
+    ident: `a`,
+    include_span: 17..18,
+    other_span: 2..3
+}
+  |
+1 | { a = 1, include a }
+  |                  ^

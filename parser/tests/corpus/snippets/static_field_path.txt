@@ -1,0 +1,20 @@
+# Field paths without interpolation.
+foo
+foo.bar
+foo."bar baz"
+"foo"
+"foo".bar
+foo.doc.default.force.priority.optional.not_exported
+or.as.include
+foo."%{bar}"
+"%{foo}".bar
+foo.
+.foo
+foo..bar
+foo bar
+foo.m%"bar"%
+foo.nix-s%"bar"%
+foo.'bar
+foo.1
+1
+foo = 1

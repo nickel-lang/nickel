@@ -1,0 +1,149 @@
+---
+source: parser/tests/fixtures.rs
+description: CliFieldAssignment
+input_file: parser/resources/valid/entry_points/cli_field_assignment.ncl
+---
+## Value
+
+(
+    [
+        LocIdent {
+            ident: `foo`,
+            pos: Original(
+                30..33
+            )
+        },
+        LocIdent {
+            ident: `bar`,
+            pos: Original(
+                34..37
+            )
+        }
+    ],
+    Ast {
+        node: PrimOpApp {
+            op: Merge(
+                Standard
+            ),
+            args: [
+                Ast {
+                    node: Record(
+                        Record {
+                            includes: [],
+                            field_defs: [
+                                FieldDef {
+                                    path: [
+                                        Ident(
+                                            LocIdent {
+                                                ident: `a`,
+                                                pos: Original(
+                                                    42..43
+                                                )
+                                            }
+                                        )
+                                    ],
+                                    metadata: FieldMetadata {
+                                        doc: None,
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        opt: false,
+                                        not_exported: false,
+                                        priority: Neutral
+                                    },
+                                    value: Some(
+                                        Ast {
+                                            node: Number(
+                                                1
+                                            ),
+                                            pos: Original(
+                                                46..47
+                                            )
+                                        }
+                                    ),
+                                    pos: Original(
+                                        42..47
+                                    )
+                                }
+                            ],
+                            open: false
+                        }
+                    ),
+                    pos: Original(
+                        40..49
+                    )
+                },
+                Ast {
+                    node: Record(
+                        Record {
+                            includes: [],
+                            field_defs: [
+                                FieldDef {
+                                    path: [
+                                        Ident(
+                                            LocIdent {
+                                                ident: `b`,
+                                                pos: Original(
+                                                    54..55
+                                                )
+                                            }
+                                        )
+                                    ],
+                                    metadata: FieldMetadata {
+                                        doc: None,
+                                        annotation: Annotation {
+                                            typ: None,
+                                            contracts: []
+                                        },
+                                        opt: false,
+                                        not_exported: false,
+                                        priority: Neutral
+                                    },
+                                    value: Some(
+                                        Ast {
+                                            node: Array(
+                                                [
+                                                    Ast {
+                                                        node: Number(
+                                                            1
+                                                        ),
+                                                        pos: Original(
+                                                            59..60
+                                                        )
+                                                    },
+                                                    Ast {
+                                                        node: Number(
+                                                            2
+                                                        ),
+                                                        pos: Original(
+                                                            62..63
+                                                        )
+                                                    }
+                                                ]
+                                            ),
+                                            pos: Original(
+                                                58..64
+                                            )
+                                        }
+                                    ),
+                                    pos: Original(
+                                        54..64
+                                    )
+                                }
+                            ],
+                            open: false
+                        }
+                    ),
+                    pos: Original(
+                        52..66
+                    )
+                }
+            ]
+        },
+        pos: Original(
+            40..66
+        )
+    },
+    40..66
+)

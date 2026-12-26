@@ -1,0 +1,59 @@
+---
+source: parser/tests/fixtures.rs
+description: ExtendedTerm
+input_file: parser/resources/valid/entry_points/repl_toplevel_let.ncl
+---
+## Value
+
+ToplevelLet(
+    LocIdent {
+        ident: `x`,
+        pos: Original(
+            27..28
+        )
+    },
+    Ast {
+        node: Annotated {
+            annot: Annotation {
+                typ: Some(
+                    Type {
+                        typ: Number,
+                        pos: Original(
+                            31..37
+                        )
+                    }
+                ),
+                contracts: []
+            },
+            inner: Ast {
+                node: PrimOpApp {
+                    op: Plus,
+                    args: [
+                        Ast {
+                            node: Number(
+                                1
+                            ),
+                            pos: Original(
+                                40..41
+                            )
+                        },
+                        Ast {
+                            node: Number(
+                                1
+                            ),
+                            pos: Original(
+                                44..45
+                            )
+                        }
+                    ]
+                },
+                pos: Original(
+                    40..45
+                )
+            }
+        },
+        pos: Original(
+            40..45
+        )
+    }
+)

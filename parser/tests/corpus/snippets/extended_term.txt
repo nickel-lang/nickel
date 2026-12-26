@@ -1,0 +1,31 @@
+# REPL inputs: a term, or a top-level let-binding without `in`.
+let x = 1
+let x : Number = 1
+let x | Number = 1
+let x | doc "foo" = 1
+let x | doc "foo" | Number : String = 1
+let x | default = 1
+let rec x = 1
+let x = 1,
+let x = 1, y = 2
+let {x} = 1
+let 'Foo x = 1
+let x @ y = 1
+let or = 1
+let as = 1
+let x = 1 in x
+let x = 1, in x
+let rec x = 1 in x
+let x = 1 | Number
+let x = let y = 1 in y
+let x = fun y => y
+let x : forall a. a -> a = fun y => y
+let x : a -> a = fun y => y
+let x =
+let x
+let
+x
+1 + 1
+let x = 1 in
+x | Number
+let x : {_ | a} = 1

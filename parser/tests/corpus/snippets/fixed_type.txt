@@ -1,0 +1,40 @@
+# Types, with their type variables fixed.
+Number
+Dyn
+a
+a -> b
+forall a. a -> a
+forall a. a -> b
+forall r. {a : Number; r}
+forall r. [| 'a; r |]
+forall r. {a : Number; r} -> [| 'a; r |]
+forall a. {a : a}
+forall a. {_ : a}
+forall a. {_ | a}
+{_ | a}
+{a : Number, b : String}
+{a | Number}
+{a = 1}
+{a : Number; r}
+[| 'a Number, 'b |]
+Array Number
+Array (forall a. a)
+_
+_ -> _
+fun x => x
+x | Number
+let x = 1 in x
+f x
+'Foo
+'Foo x
+{a : Number} & {b : String}
+1 + 1
+forall a. a | Number
+forall a. forall a. a
+forall a. a a
+forall a. {a : Number; a}
+forall a. [| 'a; a |] -> {; a}
+
+Number Number
+(Number)
+((forall a. a))
