@@ -32,7 +32,6 @@
       SYSTEMS = [
         "aarch64-darwin"
         "aarch64-linux"
-        "x86_64-darwin"
         "x86_64-linux"
       ];
 
@@ -46,56 +45,18 @@
     let
       pkgs = import nixpkgs {
         inherit system;
-        overlays = [
-          (import rust-overlay)
-          # gnulib tests in diffutils fail for musl arm64, cf. https://github.com/NixOS/nixpkgs/pull/241281
-          (final: prev: {
-            diffutils =
-              if !(final.stdenv.hostPlatform.isMusl && final.stdenv.hostPlatform.isAarch64) then
-                prev.diffutils
-              else
-                prev.diffutils.overrideAttrs (old: {
-                  postPatch = ''
-                    sed -i 's:gnulib-tests::g' Makefile.in
-                  '';
-                });
-          })
-        ];
+        overlays = [ (import rust-overlay) ];
       };
 
-      # Provide a `wasm-bindgen-cli` package which has the exact same version as
-      # the Rust dependency `wasm-bindgen` locked in the Cargo.lock file. This
-      # is needed to properly build the WASM REPL.
+      # The wasm-bindgen CLI must have the same version as the wasm-bindgen
+      # crate in Cargo.lock.
       wasm-bindgen-cli =
         let
-          wasmBindgenCargoVersions = builtins.map ({ version, ... }: version) (builtins.filter ({ name, ... }: name == "wasm-bindgen") cargoLock.package);
-          wasmBindgenVersion = assert builtins.length wasmBindgenCargoVersions == 1; builtins.elemAt wasmBindgenCargoVersions 0;
-          expectedWasmBindgenVersion = "0.2.100";
+          versions = map (p: p.version)
+            (builtins.filter (p: p.name == "wasm-bindgen") cargoLock.package);
+          version = assert builtins.length versions == 1; builtins.head versions;
         in
-        if wasmBindgenVersion != expectedWasmBindgenVersion
-        then
-          abort "The wasm-bindgen version in Cargo.lock isn't ${expectedWasmBindgenVersion}. You'll need to update the hashes in flake.nix"
-        else
-          pkgs.buildWasmBindgenCli rec {
-            src = pkgs.fetchCrate {
-              pname = "wasm-bindgen-cli";
-              version = wasmBindgenVersion;
-              hash = "sha256-3RJzK7mkYFrs7C/WkhW9Rr4LdP5ofb2FdYGz1P7Uxog=";
-            };
-
-            cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
-              inherit src;
-              inherit (src) pname version;
-              hash = "sha256-qsO12332HSjWCVKtf1cUePWWb9IdYUmT+8OPj/XP2WE=";
-            };
-          };
-
-      # Additional packages required to build Nickel on Darwin
-      systemSpecificPkgs =
-        if pkgs.stdenv.hostPlatform.isDarwin then
-          [ pkgs.darwin.libiconv ]
-        else
-          [ ];
+        pkgs."wasm-bindgen-cli_${builtins.replaceStrings [ "." ] [ "_" ] version}";
 
       mkRust =
         let
@@ -653,7 +614,7 @@
             pkgs.binaryen
             # Used to include the git revision in the Nickel binary, for `--version`
             pkgs.git
-          ] ++ systemSpecificPkgs;
+          ];
 
           CARGO_PROFILE = profile;
         };
