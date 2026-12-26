@@ -147,7 +147,7 @@ metrics-util = "0.20"
 
 topiary-core = "0.7"
 topiary-queries = { version = "0.7", default-features = false, features = ["nickel"] }
-tree-sitter-nickel = "0.5"
+tree-sitter-nickel = "0.6"
 tempfile = "3"
 
 strsim = "0.11"
