@@ -294,6 +294,8 @@
 
           env = {
             NICKEL_NIX_BUILD_REV = dummyRev;
+            # The same as for cargoArtifactsDeps, or cargo rebuilds pyo3
+            PYO3_PYTHON = "${pkgs.python3}/bin/python";
           };
 
           buildWorkspace = { pnameSuffix ? "", extraNickelFeatures ? [ ], extraBuildArgs ? "", extraArgs ? { } }:
@@ -541,6 +543,9 @@
             inherit (cargoArtifactsDeps) nativeBuildInputs buildInputs;
 
             RUSTDOCFLAGS = "-D warnings";
+            # The same profile as cargoArtifacts, or cargo rebuilds every
+            # dependency
+            CARGO_PROFILE = profile;
 
             cargoExtraArgs = "${cargoBuildExtraArgs} --workspace --all-features";
 
