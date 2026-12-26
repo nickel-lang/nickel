@@ -113,17 +113,21 @@
           inherit targets;
         };
 
-      # A note on check_format: the way we invoke rustfmt here works locally but fails on CI.
-      # Since the formatting is checked on CI anyway - as part of the rustfmt check - we
-      # disable rustfmt in the pre-commit hook when running checks, but enable it when
-      # running in a dev shell.
-      pre-commit-builder = { rust ? mkRust { }, checkFormat ? false }: pre-commit-hooks.lib.${system}.run {
+      # The hooks differ between the dev shell and the checks:
+      # - the way we invoke rustfmt here works locally but fails on CI. Since
+      #   the formatting is checked on CI anyway - as part of the rustfmt
+      #   check - we disable rustfmt in the pre-commit hook when running
+      #   checks, but enable it when running in a dev shell.
+      # - the dev shell builds nickel-check-fmt with cargo, incrementally.
+      #   As a Nix package it would rebuild from scratch whenever any crate's
+      #   manifest or Cargo.lock changes, such as when switching branches.
+      pre-commit-builder = { rust ? mkRust { }, devShell ? false }: pre-commit-hooks.lib.${system}.run {
         src = self;
         hooks = {
           nixpkgs-fmt. enable = true;
 
           rustfmt = {
-            enable = checkFormat;
+            enable = devShell;
             entry = pkgs.lib.mkForce "${rust}/bin/cargo-fmt fmt -- --check --color always";
           };
 
@@ -142,7 +146,10 @@
           nickel-format = {
             name = "nickel-format";
             description = "The nickel formatter";
-            entry = "${pkgs.lib.getExe self.packages."${system}".nickel-check-fmt}";
+            entry =
+              if devShell
+              then "cargo run --quiet --package nickel-check-fmt --"
+              else pkgs.lib.getExe self.packages."${system}".nickel-check-fmt;
             types = [ "text" ];
             enable = true;
             # Some tests are currently failing the idempotency check, and
@@ -587,7 +594,7 @@
           pkgs.python3
         ];
 
-        shellHook = (pre-commit-builder { inherit rust; checkFormat = true; }).shellHook + ''
+        shellHook = (pre-commit-builder { inherit rust; devShell = true; }).shellHook + ''
           echo "=== Nickel development shell ==="
           echo "Info: Git hooks can be installed using \`pre-commit install\`"
         '';
