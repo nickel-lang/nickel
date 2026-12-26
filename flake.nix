@@ -156,46 +156,22 @@
         };
       };
 
-      # Customize source filtering for Crane as Nickel uses non-standard-Rust
-      # files like `*.lalrpop`.
-      filterNickelSrc = filterCargoSources:
-        let
-          mkFilter = regexp: path: _type: builtins.match regexp path != null;
-          lalrpopFilter = mkFilter ".*lalrpop$";
-          nclFilter = mkFilter ".*ncl$";
-          txtFilter = mkFilter ".*txt$";
-          snapFilter = mkFilter ".*snap$";
-          scmFilter = mkFilter ".*scm$";
-          # include markdown files for checking snippets in the documentation
-          mdFilter = mkFilter ".*md$";
-          cxxFilter = mkFilter ".*(cc|hh)$";
-          # include all files that are used in tests
-          importsFilter = mkFilter ".*/core/tests/integration/inputs/imports/imported/.*$";
-          testsInputsFilter = mkFilter ".*/cli/tests/integration/inputs/.*$";
-          cliTestsImportsFilter = mkFilter ".*/cli/tests/snapshot/imports/.*$";
-          nlsTestsInputsFilter = mkFilter ".*/lsp/nls/tests/.*$";
-        in
-        pkgs.lib.cleanSourceWith {
-          src = pkgs.lib.cleanSource ./.;
-
-          # Combine our custom filters with the default one from Crane
-          # See https://github.com/ipetkov/crane/blob/master/docs/API.md#libfiltercargosources
-          filter = path: type:
-            builtins.any (filter: filter path type) [
-              lalrpopFilter
-              nclFilter
-              txtFilter
-              snapFilter
-              scmFilter
-              mdFilter
-              cxxFilter
-              filterCargoSources
-              importsFilter
-              testsInputsFilter
-              cliTestsImportsFilter
-              nlsTestsInputsFilter
-            ];
-        };
+      # The sources of the Rust builds: what Cargo needs, plus the Nickel files,
+      # snapshots, documentation and test inputs that the build and the tests
+      # read.
+      nickelSrc = craneLib: pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [
+          (craneLib.fileset.commonCargoSources ./.)
+          (pkgs.lib.fileset.fileFilter
+            (file: builtins.any file.hasExt [ "lalrpop" "ncl" "txt" "snap" "scm" "md" "cc" "hh" ])
+            ./.)
+          ./core/tests/integration/inputs/imports/imported
+          ./cli/tests/integration/inputs
+          ./cli/tests/snapshot/imports
+          ./lsp/nls/tests
+        ];
+      };
 
       # if we directly set the revision, it would invalidate the cache on every commit.
       # instead we set a static dummy hash and edit the binary in a separate (fast) derivation.
@@ -259,8 +235,7 @@
           # suffixes get added via pnameSuffix
           pname = "nickel-lang";
 
-          # Customize source filtering as Nickel uses non-standard-Rust files like `*.lalrpop`.
-          src = filterNickelSrc craneLib.filterCargoSources;
+          src = nickelSrc craneLib;
 
           # set of cargo args common to all builds
           cargoBuildExtraArgs = "--frozen --offline";
@@ -611,8 +586,7 @@
           # suffixes get added via pnameSuffix
           pname = "nickel-lang-wasm";
 
-          # Customize source filtering as Nickel uses non-standard-Rust files like `*.lalrpop`.
-          src = filterNickelSrc craneLib.filterCargoSources;
+          src = nickelSrc craneLib;
 
           cargoExtraArgs = "-p nickel-wasm-repl --target wasm32-unknown-unknown --frozen --offline";
           # *  --mode no-install prevents wasm-pack from trying to download and
