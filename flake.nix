@@ -513,7 +513,8 @@
             src = craneLib.mkDummySrc {
               src = ./.;
               extraDummyScript = ''
-                cp -r ${./fmt} $out/
+                rm -r $out/fmt
+                cp -r ${./fmt} $out/fmt
               '';
             };
             doCheck = false;
