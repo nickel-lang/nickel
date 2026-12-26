@@ -252,116 +252,47 @@
             PYO3_PYTHON = "${pkgs.python3}/bin/python";
           };
 
-          buildWorkspace = { pnameSuffix ? "", extraNickelFeatures ? [ ], extraBuildArgs ? "", extraArgs ? { } }:
-            let
-              featuresArg = pkgs.lib.optionalString
-                (extraNickelFeatures != [ ])
-                ("--features " + pkgs.lib.strings.concatStringsSep " " extraNickelFeatures);
-            in
-            # The `cargoArtifacts` are the dependencies of the workspace, so we
-              # can reuse them in the build.
-            craneLib.buildPackage ({
-              inherit
-                pname
-                pnameSuffix
-                src
-                version
-                cargoArtifacts;
+          # Build the workspace with `nickel` as the main program. A static build
+          # links against musl and skips the tests.
+          mkNickel = { suffix ? "", features ? [ ], static ? false, postCheck ? "" }:
+            fixupGitRevision (craneLib.buildPackage ({
+              inherit pname src version cargoArtifacts env postCheck;
+              pnameSuffix = suffix;
 
               # pyo3 needs a Python interpreter in the build environment
               # https://pyo3.rs/v0.17.3/building_and_distribution#configuring-the-python-version
               nativeBuildInputs = with pkgs; [ pkg-config python3 ];
               # A git binary is needed for some of the tests
-              buildInputs = with pkgs;
-                [ git ]
-                  ++ pkgs.lib.optionals
-                  (builtins.elem "nix-experimental" extraNickelFeatures)
-                  [ boost nix ];
+              buildInputs = [ pkgs.git ]
+                ++ pkgs.lib.optionals (builtins.elem "nix-experimental" features) [ pkgs.boost pkgs.nix ];
 
-              cargoExtraArgs = "${cargoBuildExtraArgs} ${featuresArg} ${extraBuildArgs} --workspace";
+              cargoExtraArgs = "${cargoBuildExtraArgs} --workspace"
+                + pkgs.lib.optionalString (features != [ ]) " --features ${toString features}";
               CARGO_PROFILE = profile;
-              env.PYO3_PYTHON = "${pkgs.python3}/bin/python";
-            } // extraArgs);
-
-          # To build Nickel and its dependencies statically we use the musl
-          # libc and clang with libc++ to build C and C++ dependencies. We
-          # tried building with libstdc++ but without success.
-          buildStaticWorkspace = { pnameSuffix, extraNickelFeatures ? [ ], extraBuildArgs ? "", extraArgs ? { } }:
-            let
-              # The `cc` crate (which is used by tree-sitter) gets its C
-              # compilers from env variables like CC_x86_64_unknown_linux_musl.
-              # (It's important that we don't override the more general CC env
-              # variable because we want things like build scripts to use the
-              # default platform compiler.)
-              env_tgt = builtins.replaceStrings [ "-" ] [ "_" ] pkgs.pkgsMusl.stdenv.hostPlatform.rust.rustcTarget;
-            in
-            (buildWorkspace {
-              inherit pnameSuffix extraNickelFeatures extraBuildArgs;
-              extraArgs = {
-                inherit env;
-                CARGO_BUILD_TARGET = pkgs.pkgsMusl.stdenv.hostPlatform.rust.rustcTarget;
-                doCheck = false;
-                CARGO_PROFILE = profile;
-                "CC_${env_tgt}" = "${pkgs.pkgsMusl.gcc}/bin/gcc";
-                # We used to support building the nix-experimental feature
-                # statically but we don't anymore because some of the pkgsMusl
-                # stuff isn't in the binary cache, and building them was taking
-                # hours in CI. Here are the incantations that allowed statically
-                # linking nix:
+              meta.mainProgram = "nickel";
+            } // pkgs.lib.optionalAttrs static (
+              let
+                target = pkgs.pkgsMusl.stdenv.hostPlatform.rust.rustcTarget;
+              in
+              {
+                # To build Nickel and its dependencies statically we use the
+                # musl libc. We used to support building the nix-experimental
+                # feature statically but we don't anymore because some of the
+                # pkgsMusl stuff isn't in the binary cache, and building them
+                # was taking hours in CI. Here are the incantations that allowed
+                # statically linking nix:
                 # RUSTFLAGS = "-L${pkgs.pkgsMusl.llvmPackages.libcxx}/lib -lstatic=c++abi -C link-arg=-lc";
                 # CXXSTDLIB = "static=c++";
                 # stdenv = p: p.pkgsMusl.libcxxStdenv;
-              } // extraArgs;
-            });
-
-          buildCApi = { pnameSuffix ? "", extraBuildArgs ? "", extraArgs ? { } }:
-            craneLib.buildPackage ({
-              inherit
-                pname
-                pnameSuffix
-                src
-                version
-                cargoArtifacts;
-
-              cargoExtraArgs = "${cargoBuildExtraArgs} ${extraBuildArgs} --features capi --package nickel-lang";
-              CARGO_PROFILE = profile;
-
-              postInstall = ''
-                mkdir -p $out/include
-                ${pkgs.rust-cbindgen}/bin/cbindgen nickel --lockfile ./Cargo.lock --output $out/include/nickel_lang.h --cpp-compat
-              '';
-            } // extraArgs);
-
-          shrinkStaticLib = { pnameSuffix ? "", extraBuildArgs ? "", extraArgs ? { } }:
-            let
-              cApi = buildCApi { inherit pnameSuffix extraBuildArgs extraArgs; };
-            in
-            pkgs.stdenv.mkDerivation {
-              name = pname + pnameSuffix;
-              src = ./scripts/shrink_archive.sh;
-              dontUnpack = true;
-              # Note: we must use an LLVM version that is at least as recent as
-              # what Rust is using (bitcode is not forward compatible). If you
-              # get an llvm-link error in this derivation, update the
-              # llvmPackages to the latest version available.
-              nativeBuildInputs = [ pkgs.llvmPackages_23.bintools ];
-              buildPhase = ''
-                ${pkgs.bash}/bin/bash $src -o libnickel_lang.a ${cApi}/lib/libnickel_lang.a
-              '';
-              installPhase = ''
-                mkdir -p $out/lib
-                mkdir -p $out/include
-
-                cp libnickel_lang.a $out/lib/libnickel_lang.a
-                if [ -e ${cApi}/lib/libnickel_lang.so ]; then
-                  ln -sf ${cApi}/lib/libnickel_lang.so $out/lib/libnickel_lang.so
-                fi
-                if [ -e ${cApi}/lib/libnickel_lang.dylib ]; then
-                  ln -sf ${cApi}/lib/libnickel_lang.dylib $out/lib/libnickel_lang.dylib
-                fi
-                ln -sf ${cApi}/include/nickel_lang.h $out/include/nickel_lang.h
-              '';
-            };
+                CARGO_BUILD_TARGET = target;
+                doCheck = false;
+                # The `cc` crate (which is used by tree-sitter) gets its C
+                # compiler from target-specific variables like
+                # CC_x86_64_unknown_linux_musl. Build scripts keep using the
+                # default compiler through CC.
+                "CC_${builtins.replaceStrings [ "-" ] [ "_" ] target}" = "${pkgs.pkgsMusl.gcc}/bin/gcc";
+              }
+            )));
 
           # In addition to external dependencies, we build the lalrpop file in a
           # separate derivation because it's expensive to build but needs to be
@@ -397,59 +328,64 @@
         in
         rec {
           inherit cargoArtifacts cargoArtifactsDeps;
-          nickel-lang = fixupGitRevision (buildWorkspace {
-            extraArgs = {
-              inherit env;
-              meta.mainProgram = "nickel";
-            } // pkgs.lib.optionalAttrs forChecks {
-              # Reuse this build for what would otherwise rebuild the
-              # workspace: the package management feature, which only changes
-              # the CLI, and the benchmarks.
-              postCheck = ''
-                cargoWithProfile test ${cargoBuildExtraArgs} --package nickel-lang-cli --features package-experimental
-                cargoWithProfile bench ${cargoBuildExtraArgs} --workspace --no-run
+          nickel-lang = mkNickel {
+            # In the checks, reuse this build for what would otherwise rebuild
+            # the workspace: the package management feature, which only changes
+            # the CLI, and the benchmarks.
+            postCheck = pkgs.lib.optionalString forChecks ''
+              cargoWithProfile test ${cargoBuildExtraArgs} --package nickel-lang-cli --features package-experimental
+              cargoWithProfile bench ${cargoBuildExtraArgs} --workspace --no-run
+            '';
+          };
+          # The CLI with the experimental package management feature
+          nickel-lang-pkg = mkNickel { suffix = "-pkg"; features = [ "package-experimental" ]; };
+          # The CLI with the experimental Nix interop feature
+          nickel-lang-nix = mkNickel { suffix = "-nix"; features = [ "nix-experimental" ]; };
+          # Static builds aren't possible on macOS, whose system call ABI isn't
+          # stable.
+          nickel-static = mkNickel { suffix = "-static"; static = true; };
+          nickel-pkg-static = mkNickel { suffix = "-pkg-static"; features = [ "package-experimental" ]; static = true; };
+
+          nickel-lang-c =
+            let
+              cApi = craneLib.buildPackage {
+                inherit pname src version cargoArtifacts;
+                pnameSuffix = "-c-api";
+                cargoExtraArgs = "${cargoBuildExtraArgs} --features capi --package nickel-lang";
+                CARGO_PROFILE = profile;
+
+                postInstall = ''
+                  mkdir -p $out/include
+                  ${pkgs.rust-cbindgen}/bin/cbindgen nickel --lockfile ./Cargo.lock --output $out/include/nickel_lang.h --cpp-compat
+                '';
+              };
+            in
+            pkgs.stdenv.mkDerivation {
+              name = pname + "-c-api";
+              src = ./scripts/shrink_archive.sh;
+              dontUnpack = true;
+              # Note: we must use an LLVM version that is at least as recent as
+              # what Rust is using (bitcode is not forward compatible). If you
+              # get an llvm-link error in this derivation, update the
+              # llvmPackages to the latest version available.
+              nativeBuildInputs = [ pkgs.llvmPackages_23.bintools ];
+              buildPhase = ''
+                ${pkgs.bash}/bin/bash $src -o libnickel_lang.a ${cApi}/lib/libnickel_lang.a
+              '';
+              installPhase = ''
+                mkdir -p $out/lib
+                mkdir -p $out/include
+
+                cp libnickel_lang.a $out/lib/libnickel_lang.a
+                if [ -e ${cApi}/lib/libnickel_lang.so ]; then
+                  ln -sf ${cApi}/lib/libnickel_lang.so $out/lib/libnickel_lang.so
+                fi
+                if [ -e ${cApi}/lib/libnickel_lang.dylib ]; then
+                  ln -sf ${cApi}/lib/libnickel_lang.dylib $out/lib/libnickel_lang.dylib
+                fi
+                ln -sf ${cApi}/include/nickel_lang.h $out/include/nickel_lang.h
               '';
             };
-          });
-          # A version of the Nickel CLI with the experimental package management
-          # feature enabled.
-          nickel-lang-pkg = fixupGitRevision (buildWorkspace {
-            pnameSuffix = "-pkg";
-            extraNickelFeatures = [ "package-experimental" ];
-            extraArgs = {
-              inherit env;
-              meta.mainProgram = "nickel";
-            };
-          });
-
-          # A version of the Nickel CLI with the experimental Nix interop
-          # feature enabled.
-          nickel-lang-nix = fixupGitRevision (buildWorkspace {
-            pnameSuffix = "-nix";
-            extraNickelFeatures = [ "nix-experimental" ];
-            extraArgs = {
-              inherit env;
-              meta.mainProgram = "nickel";
-            };
-          });
-
-          # Static building isn't really possible on MacOS because the system
-          # call ABIs aren't stable. This output shouldn't be used on MacOS.
-          nickel-static =
-            fixupGitRevision (buildStaticWorkspace {
-              pnameSuffix = "-static";
-              extraArgs = { meta.mainProgram = "nickel"; };
-            });
-
-          # See nickel-static
-          nickel-pkg-static =
-            fixupGitRevision (buildStaticWorkspace {
-              pnameSuffix = "-pkg-static";
-              extraNickelFeatures = [ "package-experimental" ];
-              extraArgs = { meta.mainProgram = "nickel"; };
-            });
-
-          nickel-lang-c = shrinkStaticLib { pnameSuffix = "-c-api"; };
 
           nickel-lang-c-test = pkgs.stdenv.mkDerivation {
             name = "nickel-lang-c-test";
