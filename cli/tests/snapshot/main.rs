@@ -1,5 +1,6 @@
 use nickel_lang_utils::{
     annotated_test::{TestCase, read_annotated_test_case},
+    error_report::hide_stdlib_lines,
     project_root::project_root,
 };
 use serde::Deserialize;
@@ -204,15 +205,22 @@ impl<'a> NickelInvocation<'a> {
         fn as_string(v: Vec<u8>) -> String {
             String::from_utf8(v).expect("Output should be utf8")
         }
-        (as_string(output.stdout), as_string(output.stderr))
+        let stderr = as_string(output.stderr);
+        // Leave other reports alone, rather than realign all their margins.
+        let stderr = if stderr.contains("┌─ <stdlib/") {
+            hide_stdlib_lines(&stderr)
+        } else {
+            stderr
+        };
+        (as_string(output.stdout), stderr)
     }
 
     fn snapshot_stderr(self) -> String {
-        String::from_utf8(self.run().stderr).expect("Output should be utf8")
+        self.snapshot().1
     }
 
     fn snapshot_stdout(self) -> String {
-        String::from_utf8(self.run().stdout).expect("Output should be utf8")
+        self.snapshot().0
     }
 }
 

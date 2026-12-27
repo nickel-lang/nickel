@@ -3955,6 +3955,7 @@ dependencies = [
  "criterion",
  "nickel-lang-core",
  "pprof",
+ "regex",
  "serde",
  "toml",
 ]
