@@ -12,17 +12,21 @@
 
 mod node;
 
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher, Hash};
 
 use crate::node::Node;
 
 //TODO: valid branching constant
 
 /// A persistent map.
+///
+/// `S` is the builder used to instantiate the hasher, exactly as for [`std::collections::HashMap`].
+/// Same default as `HashMap`.
 #[derive(Clone)]
-pub struct Map<K, V, const N: usize> {
+pub struct Map<K, V, const N: usize, S = BuildHasherDefault<DefaultHasher>> {
     len: usize,
     root: Option<Node<K, V, N>>,
+    build_hasher: S,
 }
 
 const HASH_MASK: u64 = 31;
@@ -60,22 +64,33 @@ impl<T> Update<T> {
     }
 }
 
-fn make_hash(key: &impl Hash) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    key.hash(&mut hasher);
-    hasher.finish()
+fn make_hash<B: BuildHasher>(key: &impl Hash, build_hasher: &B) -> u64 {
+    build_hasher.hash_one(key)
 }
 
-impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
-    pub fn new() -> Self {
-        Map { len: 0, root: None }
+impl<K: Hash + Eq + Clone, V: Eq + Clone, S: BuildHasher> Map<K, V, 32, S> {
+    /// Creates an empty map, using the default value of `S` as a hasher builder.
+    pub fn new() -> Self
+    where
+        S: Default,
+    {
+        Map::with_hasher(S::default())
+    }
+
+    /// Creates an empty map, using the given hasher builder.
+    pub fn with_hasher(build_hasher: S) -> Self {
+        Map {
+            len: 0,
+            root: None,
+            build_hasher,
+        }
     }
 
     pub fn get(&self, key: &K) -> Option<&V> {
         self.root.as_ref()?.get_at_level(
             key,
             LeveledHash {
-                hash: make_hash(key),
+                hash: make_hash(key, &self.build_hasher),
                 shift: 0,
             },
         )
@@ -85,8 +100,11 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
         self.get(key).is_some()
     }
 
-    pub fn insert(&self, key: K, value: V) -> Self {
-        let hash = make_hash(&key);
+    pub fn insert(&self, key: K, value: V) -> Self
+    where
+        S: Clone,
+    {
+        let hash = make_hash(&key, &self.build_hasher);
 
         let Some(root) = self.root.as_ref() else {
             return Map {
@@ -96,10 +114,16 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
                     value,
                     LeveledHash { hash, shift: 0 },
                 )),
+                build_hasher: self.build_hasher.clone(),
             };
         };
 
-        match root.insert_at_level(key, value, LeveledHash { hash, shift: 0 }) {
+        match root.insert_at_level(
+            key,
+            value,
+            LeveledHash { hash, shift: 0 },
+            &self.build_hasher,
+        ) {
             Update::Unchanged => self.clone(),
             Update::Updated {
                 count_changed,
@@ -107,12 +131,16 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
             } => Map {
                 len: self.len + count_changed as usize,
                 root: Some(updated),
+                build_hasher: self.build_hasher.clone(),
             },
         }
     }
 
-    pub fn remove(&self, key: &K) -> Self {
-        let hash = make_hash(&key);
+    pub fn remove(&self, key: &K) -> Self
+    where
+        S: Clone,
+    {
+        let hash = make_hash(key, &self.build_hasher);
 
         let Some(root) = self.root.as_ref() else {
             return self.clone();
@@ -126,6 +154,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
             } => Map {
                 len: self.len - count_changed as usize,
                 root: updated,
+                build_hasher: self.build_hasher.clone(),
             },
         }
     }
@@ -138,6 +167,14 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Map<K, V, 32> {
     #[inline]
     pub const fn is_empty(&self) -> bool {
         self.len == 0
+    }
+}
+
+impl<K: Hash + Eq + Clone, V: Eq + Clone, S: BuildHasher + Clone + Default> Default
+    for Map<K, V, 32, S>
+{
+    fn default() -> Self {
+        Self::new()
     }
 }
 

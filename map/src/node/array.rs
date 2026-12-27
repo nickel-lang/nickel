@@ -18,7 +18,10 @@
 //! The top-level nodes of a map are typically the busiest, and the ones that benefit from the
 //! promotion in practice.
 
-use std::{hash::Hash, rc::Rc};
+use std::{
+    hash::{BuildHasher, Hash},
+    rc::Rc,
+};
 
 use super::{Node, NodeSlot, bitmap::BitmapNode};
 use crate::{LeveledHash, Update};
@@ -55,12 +58,13 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> ArrayNode<K, V, 32> {
         key: K,
         value: V,
         hash: LeveledHash,
+        build_hasher: &impl BuildHasher,
     ) -> Update<Node<K, V, 32>> {
         let index = hash.index();
 
         if let Some(node) = &self.0.data[index] {
             // The slot is taken. We insert into the child node recursively.
-            node.insert_at_level(key, value, hash.shift())
+            node.insert_at_level(key, value, hash.shift(), build_hasher)
                 .map(|child| Node::Array(self.with_child_at(self.0.count, index, Some(child))))
         } else {
             // The slot is free: we create a singleton node and return a copy of this array node

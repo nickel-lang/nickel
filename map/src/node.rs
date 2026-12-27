@@ -6,7 +6,7 @@ mod collision;
 
 use self::{array::ArrayNode, bitmap::BitmapNode, collision::CollisionNode};
 use crate::{LeveledHash, Update};
-use std::hash::Hash;
+use std::hash::{BuildHasher, Hash};
 
 /// A general node.
 #[derive(Clone)]
@@ -92,11 +92,21 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
         }
     }
 
-    pub(crate) fn insert_at_level(&self, key: K, value: V, hash: LeveledHash) -> Update<Self> {
+    pub(crate) fn insert_at_level(
+        &self,
+        key: K,
+        value: V,
+        hash: LeveledHash,
+        build_hasher: &impl BuildHasher,
+    ) -> Update<Self> {
         match self {
-            Node::Bitmap(bitmap_node) => bitmap_node.insert_at_level(key, value, hash),
-            Node::Collision(collision_node) => collision_node.insert_at_level(key, value, hash),
-            Node::Array(array_node) => array_node.insert_at_level(key, value, hash),
+            Node::Bitmap(bitmap_node) => {
+                bitmap_node.insert_at_level(key, value, hash, build_hasher)
+            }
+            Node::Collision(collision_node) => {
+                collision_node.insert_at_level(key, value, hash, build_hasher)
+            }
+            Node::Array(array_node) => array_node.insert_at_level(key, value, hash, build_hasher),
         }
     }
 

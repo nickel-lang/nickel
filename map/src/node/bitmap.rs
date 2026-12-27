@@ -7,7 +7,11 @@
 /// In order to know how to map a generic index in the range `0..32` to the dense array, the bitmap
 /// node stores a bitmap (hence the name) where the n-th bit is set to one if the corresponding
 /// element is present or not (`n` being the `0..32` index).
-use std::{hash::Hash, iter::ExactSizeIterator, rc::Rc};
+use std::{
+    hash::{BuildHasher, Hash},
+    iter::ExactSizeIterator,
+    rc::Rc,
+};
 
 use super::{
     Entry, Node, NodeSlot,
@@ -118,6 +122,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         key: K,
         value: V,
         hash: LeveledHash,
+        build_hasher: &impl BuildHasher,
     ) -> Update<Node<K, V, 32>> {
         let index = hash.index();
 
@@ -126,19 +131,18 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
         if self.is_slot_empty(index) {
             return Update::Updated {
                 count_changed: true,
-                updated: self.with_child_inserted(key, value, hash),
+                updated: self.with_child_inserted(key, value, hash, build_hasher),
             };
         }
 
         match &self.0.data[self.dense_index(index)] {
             // If there is already a node, we insert then entry recursively in this node, and create
             // a copy with the original splot replaced with the result.
-            NodeSlot::Node(node) => {
-                node.insert_at_level(key, value, hash.shift())
-                    .map(|with_entry| {
-                        Node::Bitmap(self.with_child_replaced(NodeSlot::Node(with_entry), index))
-                    })
-            }
+            NodeSlot::Node(node) => node
+                .insert_at_level(key, value, hash.shift(), build_hasher)
+                .map(|with_entry| {
+                    Node::Bitmap(self.with_child_replaced(NodeSlot::Node(with_entry), index))
+                }),
             // There is an entry with the same key. We return a copy where the old entry is
             // overwritten.
             NodeSlot::Entry(entry) if entry.key == key => {
@@ -156,7 +160,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
             // If there is an entry but with a different key. We need to split it one level down
             // into a new node that holds the pair (old entry, new entry).
             NodeSlot::Entry(entry) => {
-                let hash_entry = make_hash(&entry.key);
+                let hash_entry = make_hash(&entry.key, build_hasher);
                 let hash = hash.shift();
 
                 let paired = NodeSlot::Node(Node::entry_pair(
@@ -190,8 +194,14 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
             // If there is already a node, we remove the entry recursively in this node, and create
             // a copy with the original slot replaced with the result.
             NodeSlot::Node(node) => node.remove_at_level(key, hash.shift()).map(|updated| {
-                updated
-                    .map(|node| Node::Bitmap(self.with_child_replaced(NodeSlot::Node(node), index)))
+                match updated {
+                    Some(node) => Some(Node::Bitmap(
+                        self.with_child_replaced(NodeSlot::Node(node), index),
+                    )),
+                    // The child node vanished entirely: remove its slot from this node, which in
+                    // turn vanishes if it was its only child.
+                    None => self.with_child_removed(index).map(Node::Bitmap),
+                }
             }),
             // There is an entry with the same key. We return a copy where the old entry is
             // removed.
@@ -207,11 +217,17 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
     /// Return a copy of this node with a new child inserted at sparse index `hash.index()` as an
     /// array node. Requires that no element is present at this sparse index yet
     /// (`self.is_slot_empty(hash.index())` must be `true`).
-    fn with_child_inserted(&self, key: K, value: V, hash: LeveledHash) -> Node<K, V, 32> {
+    fn with_child_inserted(
+        &self,
+        key: K,
+        value: V,
+        hash: LeveledHash,
+        build_hasher: &impl BuildHasher,
+    ) -> Node<K, V, 32> {
         debug_assert!(self.is_slot_empty(hash.index()));
 
         if self.0.data.len() + 1 == ArrayNode::<K, V, 32>::ARRAY_NODE_THRESHOLD {
-            self.with_child_promoted(key, value, hash)
+            self.with_child_promoted(key, value, hash, build_hasher)
         } else {
             let index = hash.index();
             let dense_index = self.dense_index(index);
@@ -219,11 +235,11 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
             Node::Bitmap(
                 BitmapNodeData {
                     bitmap: self.0.bitmap | (1 << index),
-                    data: self.0.data[..dense_index + 1]
+                    data: self.0.data[..dense_index]
                         .iter()
                         .cloned()
                         .chain(std::iter::once(NodeSlot::Entry(Entry { key, value })))
-                        .chain(self.0.data[dense_index + 1..].iter().cloned())
+                        .chain(self.0.data[dense_index..].iter().cloned())
                         .collect(),
                 }
                 .into(),
@@ -237,7 +253,13 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
     ///
     /// If adding the new child makes the length go over the array node threshold, the result is
     /// promoted to an array node.
-    fn with_child_promoted(&self, key: K, value: V, hash: LeveledHash) -> Node<K, V, 32> {
+    fn with_child_promoted(
+        &self,
+        key: K,
+        value: V,
+        hash: LeveledHash,
+        build_hasher: &impl BuildHasher,
+    ) -> Node<K, V, 32> {
         let mut data = [const { None }; 32];
         let index = hash.index();
         let hash_shifted = hash.shift();
@@ -251,7 +273,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {
                             entry.key.clone(),
                             entry.value.clone(),
                             LeveledHash {
-                                hash: make_hash(&entry.key),
+                                hash: make_hash(&entry.key, build_hasher),
                                 shift: hash_shifted.shift,
                             },
                         ))

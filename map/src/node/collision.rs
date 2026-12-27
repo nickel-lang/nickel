@@ -3,7 +3,10 @@
 //! A collision node is a bag of entries that have the same full hash (not just the same hash at
 //! some level). Those entries will always be at the same location in the tree, so it's more
 //! efficient to remember they have the same hash and move them together.
-use std::{hash::Hash, rc::Rc};
+use std::{
+    hash::{BuildHasher, Hash},
+    rc::Rc,
+};
 
 use super::{Entry, Node, NodeSlot, bitmap::BitmapNode};
 use crate::{LeveledHash, Update};
@@ -45,6 +48,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> CollisionNode<K, V, 32> {
         key: K,
         value: V,
         hash: LeveledHash,
+        build_hasher: &impl BuildHasher,
     ) -> Update<Node<K, V, 32>> {
         // The entry will be part of this collision node.
         if hash.hash == self.0.hash {
@@ -102,7 +106,7 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone> CollisionNode<K, V, 32> {
                 // We create a singleton bitmap node with the collision node in it, and call
                 // `insert` recursively.
                 Node::Collision(self.clone())
-                    .insert_at_level(key, value, hash.shift())
+                    .insert_at_level(key, value, hash.shift(), build_hasher)
                     .map(|node| Node::singleton_node(node, index_node))
             } else {
                 Update::Updated {
