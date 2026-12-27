@@ -12,7 +12,9 @@ use nickel_lang_core::{
     position::PosTable,
     repl::{EvalResult, Repl, ReplImpl},
 };
-use nickel_lang_utils::{project_root::project_root, test_program};
+use nickel_lang_utils::{
+    error_report::hide_stdlib_lines, project_root::project_root, test_program,
+};
 use pretty_assertions::assert_str_eq;
 use test_generator::test_resources;
 use typed_arena::Arena;
@@ -131,10 +133,18 @@ fn assert_prefix(actual: impl AsRef<str>, prefix: impl AsRef<str>) {
     );
 }
 
+/// Compare an error report with its expectation in the manual. Line numbers of the standard library
+/// are hidden on both sides, so that the manual doesn't need updating whenever the standard library
+/// changes.
 fn check_error_report(actual: impl AsRef<str>, expected: MessageExpectation) {
+    let actual = actual.as_ref();
     match expected {
-        MessageExpectation::Full(expected) => assert_str_eq_approx(actual, expected),
-        MessageExpectation::Abridged(prefix) => assert_prefix(actual, prefix),
+        MessageExpectation::Full(expected) => {
+            assert_str_eq_approx(hide_stdlib_lines(actual), hide_stdlib_lines(&expected))
+        }
+        MessageExpectation::Abridged(prefix) => {
+            assert_prefix(hide_stdlib_lines(actual), hide_stdlib_lines(&prefix))
+        }
     }
 }
 

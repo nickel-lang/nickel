@@ -21,6 +21,7 @@ pprof = ["dep:pprof"]
 nickel-lang-core.workspace = true
 criterion.workspace = true
 codespan.workspace = true
+regex.workspace = true
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true, features = ["parse"] }
 

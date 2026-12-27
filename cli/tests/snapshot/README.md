@@ -28,10 +28,11 @@ this README lies.
 
 ## Line numbers of the standard library
 
-Errors often point into the standard library. In snapshots, its line numbers
-are replaced with `#`, and the margin of excerpts has a fixed width (see
-`hide_stdlib_lines` in `main.rs`), so that adding or removing lines in
-`core/stdlib` doesn't change them.
+Errors often point into the standard library. In the snapshots of stderr, its
+line numbers are replaced with `#`, and the margin of excerpts has a fixed width
+(see `hide_stdlib_lines` in `utils/src/error_report.rs`), so that adding or
+removing lines in `core/stdlib` doesn't change them. The tests of error reports
+in the manual (`core/tests/manual`) ignore these line numbers in the same way.
 
 ## What to do if a snapshot test fails
 
