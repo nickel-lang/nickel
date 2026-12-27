@@ -1,11 +1,10 @@
-//! Deterministic property tests for [nickel_lang_map::Map], in the spirit of the tests of the
-//! `nickel-lang-vector` crate.
+//! Deterministic property tests for [nickel_lang_map::Map].
 //!
-//! The reference implementation is [`std::collections::HashMap`]: the same sequence of random
-//! operations is applied to both a standard hash map and a persistent map, and the two are
-//! compared after each operation. When the persistent map is instantiated with a custom hasher,
-//! the reference `HashMap` is instantiated with the same hasher, so that both data structures see
-//! exactly the same (possibly pathological) hash values.
+//! We compare against the reference implementation is [`std::collections::HashMap`]. The same
+//! sequence of random operations is applied to both a standard hash map and a persistent map, and
+//! the two are compared after each operation. When the persistent map is instantiated with a custom
+//! hasher, the reference `HashMap` is instantiated with the same hasher, so that both data
+//! structures see exactly the same (possibly pathological) hash values.
 //!
 //! Because `Map` is persistent, the tests also take snapshots of the map along the way (via
 //! `clone`) and check at the end of the run that all the snapshots are still valid and unchanged:
@@ -14,9 +13,11 @@
 use arbitrary::Unstructured;
 use arbtest::{arbitrary, arbtest};
 use nickel_lang_map::Map;
-use std::collections::HashMap;
-use std::fmt::Debug;
-use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher, Hash, Hasher};
+use std::{
+    collections::HashMap,
+    fmt::Debug,
+    hash::{BuildHasher, BuildHasherDefault, DefaultHasher, Hash, Hasher},
+};
 
 /// Upper bound on the number of initial entries. This bounds the cost of the checks, which are
 /// linear in the size of the map, while being large enough to grow tries several levels deep and
@@ -26,7 +27,7 @@ const INIT_MAX: usize = 256;
 /// Upper bound on the number of operations, for the same reason as [`INIT_MAX`].
 const OPS_MAX: usize = 512;
 
-/// Initial-entries cap for the [`small_mutations`] test. Small maps get fully drained by
+/// Initial entries cap for the [`small_mutations`] test. Small maps get fully drained by
 /// removals, exercising the paths where bitmap nodes, collision nodes and whole subtrees shrink
 /// down to nothing.
 const SMALL_INIT_MAX: usize = 24;
@@ -88,9 +89,8 @@ impl Hash for WideKey {
 #[derive(Default, Clone, Copy, Debug)]
 struct IdentityHasher(u64);
 
-/// A hasher that only keeps the `BITS` low bits of the value written to it, so that keys collide
-/// en masse, while keeping enough distinct hash values to also exercise the code splitting keys
-/// with colliding hash prefixes at deeper levels.
+/// A hasher that only keeps the `BITS` low bits of the value written to it. Creates many collision
+/// while not being reduced to a trivial constant function either.
 #[derive(Default, Clone, Copy, Debug)]
 struct MaskHasher<const BITS: u32>(u64);
 
@@ -167,6 +167,8 @@ fn check_equivalent<K: Eq + Hash + Clone + Debug, S: BuildHasher>(
             "mismatch for key {key:?}: reference has {value:?} but map has {actual:?}"
         );
     }
+
+    // TODO: reverse  inclusion once we have iterator
 }
 
 /// Check the current map, and all the snapshots taken so far.
@@ -176,6 +178,7 @@ fn check_all<K: Eq + Hash + Clone + Debug, S: BuildHasher>(
     snapshots: &[Snapshot<K, S>],
 ) {
     check_equivalent(reference, map);
+
     for (snapshot_reference, snapshot_map) in snapshots {
         check_equivalent(snapshot_reference, snapshot_map);
     }
@@ -237,8 +240,9 @@ where
     S: BuildHasher + Clone + Default,
 {
     let mut init: Vec<(u32, u32)> = arb_vec(u)?;
-    init.truncate(init_max);
     let mut ops: Vec<Op> = arb_vec(u)?;
+
+    init.truncate(init_max);
     ops.truncate(ops_max);
 
     run_case::<K, S>(&init, &ops, make_key);
@@ -249,7 +253,7 @@ where
 #[test]
 fn mutations_default_hasher() {
     arbtest(|u| {
-        // Dense key universe: many operations hit keys that are already present, exercising
+        // Dense key setting. Many operations hit keys that are already present, exercising
         // overwrites, removals of present keys and failed removals.
         run_generated_case::<u32, BuildHasherDefault<DefaultHasher>>(
             u,
@@ -257,15 +261,15 @@ fn mutations_default_hasher() {
             INIT_MAX,
             OPS_MAX,
         )?;
-        // Sparse key universe: keys spread over the whole range of u32, growing the trie deeper.
+        // Sparse key setting. Keys spread over the whole range of u32, growing the trie deeper.
         run_generated_case::<u32, BuildHasherDefault<DefaultHasher>>(
             u,
             |key| key,
             INIT_MAX,
             OPS_MAX,
         )?;
-        // Keys with a degenerate [Hash] implementation, fully colliding within a class: all the
-        // keys of a same class end up in the same collision node.
+        // Keys with a degenerate [Hash] implementation. All the keys of a same class end up in the
+        // same collision node.
         run_generated_case::<CollidingKey, BuildHasherDefault<DefaultHasher>>(
             u,
             |key| CollidingKey {
@@ -283,7 +287,7 @@ fn mutations_default_hasher() {
 #[test]
 fn small_mutations() {
     arbtest(|u| {
-        // Small dense maps: removals eventually empty whole subtrees, exercising singleton
+        // Small dense maps. Removals eventually empty whole subtrees, exercising singleton
         // removals, the demotion of array nodes and the vanishing of nodes and of the root.
         run_generated_case::<u32, BuildHasherDefault<DefaultHasher>>(
             u,
@@ -291,7 +295,7 @@ fn small_mutations() {
             SMALL_INIT_MAX,
             SMALL_OPS_MAX,
         )?;
-        // Same, with keys colliding within a small number of classes: whole collision nodes get
+        // Same, with keys colliding within a small number of classes. Whole collision nodes get
         // emptied by removals.
         run_generated_case::<CollidingKey, BuildHasherDefault<DefaultHasher>>(
             u,
@@ -311,19 +315,22 @@ fn small_mutations() {
 fn exotic_hashers() {
     arbtest(|u| {
         let mut init: Vec<(u32, u32)> = arb_vec(u)?;
-        init.truncate(INIT_MAX);
         let mut ops: Vec<Op> = arb_vec(u)?;
+
+        init.truncate(INIT_MAX);
         ops.truncate(OPS_MAX);
 
         // The hash is the u64 written by the key: full entropy, deep tries.
         run_case::<WideKey, BuildHasherDefault<IdentityHasher>>(&init, &ops, |key| {
             WideKey(key, key.wrapping_mul(0x9E37_79B1))
         });
+
         // 8 bits of hash: massive collisions, while keeping enough distinct hash values to
         // exercise prefix splits and the unwrapping of collision nodes.
         run_case::<WideKey, BuildHasherDefault<MaskHasher<8>>>(&init, &ops, |key| {
             WideKey(key, key)
         });
+
         // 3 bits of hash: a few huge collision nodes.
         run_case::<WideKey, BuildHasherDefault<MaskHasher<3>>>(&init, &ops, |key| {
             WideKey(key, key)
@@ -331,12 +338,15 @@ fn exotic_hashers() {
 
         // Small cases, to also exercise collision nodes shrinking down to nothing.
         let mut small_init: Vec<(u32, u32)> = arb_vec(u)?;
-        small_init.truncate(SMALL_INIT_MAX);
         let mut small_ops: Vec<Op> = arb_vec(u)?;
+
+        small_init.truncate(SMALL_INIT_MAX);
         small_ops.truncate(SMALL_OPS_MAX);
+
         run_case::<WideKey, BuildHasherDefault<MaskHasher<3>>>(&small_init, &small_ops, |key| {
             WideKey(key, key)
         });
+
         run_case::<WideKey, BuildHasherDefault<MaskHasher<8>>>(&small_init, &small_ops, |key| {
             WideKey(key, key)
         });
