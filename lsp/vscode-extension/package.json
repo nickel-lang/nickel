@@ -78,8 +78,8 @@
   },
   "scripts": {
     "esbuild-base": "esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node",
-    "compile": "yarn esbuild-base --sourcemap",
-    "watch": "yarn esbuild-base --sourcemap --watch",
+    "compile": "npm run esbuild-base -- --sourcemap",
+    "watch": "npm run esbuild-base -- --sourcemap --watch",
     "lint": "eslint ./src --ext .ts,.tsx",
     "test": "sh ./scripts/e2e.sh"
   },
