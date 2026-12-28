@@ -34,10 +34,16 @@ impl<K, V, const N: usize> From<BitmapNodeData<K, V, N>> for BitmapNode<K, V, N>
 }
 
 #[derive(Clone)]
-struct BitmapNodeData<K, V, const N: usize> {
+pub(crate) struct BitmapNodeData<K, V, const N: usize> {
     /// The presence bitmap. Bit `n` is set if the n-th element is present.
     bitmap: usize,
     data: Vec<NodeSlot<K, V, N>>,
+}
+
+impl<K, V> BitmapNode<K, V, 32> {
+    pub(crate) fn data(&self) -> &[NodeSlot<K, V, 32>] {
+        &self.0.data
+    }
 }
 
 impl<K: Hash + Eq + Clone, V: Eq + Clone> BitmapNode<K, V, 32> {

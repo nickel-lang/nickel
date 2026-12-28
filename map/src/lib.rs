@@ -10,11 +10,12 @@
 //! generic map, it is also specialized for the Nickel language and some technical details might
 //! differ from either the original HAMT or the Clojure implementation.
 
-mod node;
+mod iter;
+pub(crate) mod node;
 
+pub use iter::{Iter, Keys, Values};
+use node::Node;
 use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher, Hash};
-
-use crate::node::Node;
 
 //TODO: valid branching constant
 
@@ -68,7 +69,7 @@ fn make_hash<B: BuildHasher>(key: &impl Hash, build_hasher: &B) -> u64 {
     build_hasher.hash_one(key)
 }
 
-impl<K: Hash + Eq + Clone, V: Eq + Clone, S: BuildHasher> Map<K, V, 32, S> {
+impl<K, V, S: BuildHasher> Map<K, V, 32, S> {
     /// Creates an empty map, using the default value of `S` as a hasher builder.
     pub fn new() -> Self
     where
@@ -86,6 +87,30 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone, S: BuildHasher> Map<K, V, 32, S> {
         }
     }
 
+    #[inline]
+    pub const fn len(&self) -> usize {
+        self.len
+    }
+
+    #[inline]
+    pub const fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    pub fn iter(&self) -> Iter<'_, K, V, 32> {
+        Iter::new(self)
+    }
+
+    pub fn keys(&self) -> Keys<'_, K, V, 32> {
+        Keys::new(self)
+    }
+
+    pub fn values(&self) -> Values<'_, K, V, 32> {
+        Values::new(self)
+    }
+}
+
+impl<K: Hash + Eq + Clone, V: Eq + Clone, S: BuildHasher> Map<K, V, 32, S> {
     pub fn get(&self, key: &K) -> Option<&V> {
         self.root.as_ref()?.get_at_level(
             key,
@@ -158,21 +183,9 @@ impl<K: Hash + Eq + Clone, V: Eq + Clone, S: BuildHasher> Map<K, V, 32, S> {
             },
         }
     }
-
-    #[inline]
-    pub const fn len(&self) -> usize {
-        self.len
-    }
-
-    #[inline]
-    pub const fn is_empty(&self) -> bool {
-        self.len == 0
-    }
 }
 
-impl<K: Hash + Eq + Clone, V: Eq + Clone, S: BuildHasher + Clone + Default> Default
-    for Map<K, V, 32, S>
-{
+impl<K, V, S: BuildHasher + Default> Default for Map<K, V, 32, S> {
     fn default() -> Self {
         Self::new()
     }

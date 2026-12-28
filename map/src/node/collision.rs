@@ -16,13 +16,19 @@ pub(crate) struct CollisionNode<K, V, const N: usize>(Rc<CollisionNodeData<K, V,
 
 #[derive(Clone)]
 struct CollisionNodeData<K, V, const N: usize> {
-    hash: u64,
-    data: Vec<Entry<K, V>>,
+    pub(crate) hash: u64,
+    pub(crate) data: Vec<Entry<K, V>>,
 }
 
 impl<K, V, const N: usize> From<CollisionNodeData<K, V, N>> for CollisionNode<K, V, N> {
     fn from(data: CollisionNodeData<K, V, N>) -> Self {
         CollisionNode(Rc::new(data))
+    }
+}
+
+impl<K, V> CollisionNode<K, V, 32> {
+    pub(crate) fn data(&self) -> &[Entry<K, V>] {
+        &self.0.data
     }
 }
 

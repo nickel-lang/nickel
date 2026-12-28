@@ -41,6 +41,12 @@ impl<K, V, const N: usize> From<ArrayNodeData<K, V, N>> for ArrayNode<K, V, N> {
     }
 }
 
+impl<K, V, const N: usize> ArrayNode<K, V, N> {
+    pub(crate) fn data(&self) -> &[Option<Node<K, V, N>>] {
+        self.0.data.as_slice()
+    }
+}
+
 impl<K: Hash + Eq + Clone, V: Eq + Clone> ArrayNode<K, V, 32> {
     /// As explained in the top-level documentation of [crate::node::array], in the case of
     /// pointer-sized keys and values (as is in Nickel), a half-full bitmap node takes as much space

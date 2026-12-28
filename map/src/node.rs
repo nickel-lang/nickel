@@ -1,8 +1,8 @@
 //! Map node representations.
 
-mod array;
-mod bitmap;
-mod collision;
+pub(crate) mod array;
+pub(crate) mod bitmap;
+pub(crate) mod collision;
 
 use self::{array::ArrayNode, bitmap::BitmapNode, collision::CollisionNode};
 use crate::{LeveledHash, Update};
@@ -26,8 +26,8 @@ pub(crate) enum NodeSlot<K, V, const N: usize> {
 /// A key-value leaf.
 #[derive(Clone)]
 pub(crate) struct Entry<K, V> {
-    key: K,
-    value: V,
+    pub(crate) key: K,
+    pub(crate) value: V,
 }
 
 impl<K: Hash + Eq + Clone, V: Eq + Clone> Node<K, V, 32> {
