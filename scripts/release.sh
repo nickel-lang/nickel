@@ -96,6 +96,69 @@ print_version_array() {
     echo "$result"
 }
 
+# Take a crate name as an argument and print its path in the sparse crates.io
+# index (see https://doc.rust-lang.org/cargo/reference/registry-index.html).
+sparse_index_path() {
+    local name=$1
+    local len=${#name}
+
+    if (( len == 1 )); then
+        echo "1/$name"
+    elif (( len == 2 )); then
+        echo "2/$name"
+    elif (( len == 3 )); then
+        echo "3/${name:0:1}/$name"
+    else
+        echo "${name:0:2}/${name:2:2}/$name"
+    fi
+}
+
+# Take a crate name and a version as arguments. Return 0 if that version of
+# the crate is already published on crates.io, and 1 otherwise.
+#
+# This is determined by querying the sparse crates.io inde. If the index can't
+# be queried at all, abort the script: without this information we can't compute
+# a meaningful publication plan (crates.io rejects duplicate versions, so
+# blindly publishing everything would fail).
+version_already_published() {
+    local name=$1 version=$2
+    local url response code
+
+    url="${CRATES_IO_INDEX_URL:-https://index.crates.io}/$(sparse_index_path "$name")"
+
+    response=$(mktemp)
+    code=$(curl -sS --retry 2 --retry-delay 1 --max-time 30 -A nickel-release-script -o "$response" -w '%{http_code}' "$url") || {
+        echo "[ERROR] Failed to query the crates.io index at $url" >&2
+        rm -f "$response"
+        cleanup
+    }
+
+    case $code in
+        200)
+            # Each line of the index entry is a JSON object with a `vers`
+            # field. A fixed-string search is precise enough here.
+            if grep -qF "\"vers\":\"$version\"" "$response"; then
+                rm -f "$response"
+                return 0
+            else
+                rm -f "$response"
+                return 1
+            fi
+            ;;
+        # A missing entry in the index means that the crate (or this specific
+        # version) was never published.
+        404)
+            rm -f "$response"
+            return 1
+            ;;
+        *)
+            echo "[ERROR] Unexpected HTTP status code $code while querying $url" >&2
+            rm -f "$response"
+            cleanup
+            ;;
+    esac
+}
+
 # Go through a Cargo.toml file and bump all dependencies to local crates that are being updated (in practice, the crates populating version_map)
 # Arguments:
 # - $1: the type of Cargo.toml, either "workspace" or "crate"
@@ -215,7 +278,7 @@ cat <<EOF
 ++ - Bump local dependencies to local crates accordingly
 ++ - Commit and push the changes on a new release branch
 ++ - Make the remote 'stable' branch point to the release branch
-++ - Preprocess and publish relevant local crate to crates.io
+++ - Preprocess and publish the updated local crates to crates.io
 ++
 ++ Sanity checks (build, test, publish --dry-run etc.) are performed along the
 ++ way. In case of failure, this release script will its best to restore things
@@ -237,10 +300,31 @@ git switch "$RELEASE_BASE_BRANCH" > /dev/null
 
 echo "++ Prepare release branch from '$RELEASE_BASE_BRANCH'"
 
-# Directories of subcrates following their own independent versioning
-independent_crates=(core utils lsp/lsp-harness ./wasm-repl vector git flock package parser)
-# All subcrate directories, including the ones above
-all_crates=("${independent_crates[@]}" cli lsp/nls py-nickel)
+# Crates are separated into different categories.
+#
+# - The crates to bump are the local crates pinned with an explicit `version`
+#   in the [workspace.dependencies]. The crates following the workspace version are
+#   bumped automatically. The crates versioned independently but referenced in
+#   workspace.dependencies are bumped (with the user's consent).
+#   Crates not pinned by another member (e.g. `nickel-lang`) are bumped by hand
+#   instead. They'll still be published if their version changed.
+#
+# - The crates that must not be published are marked `publish = false` in their
+#   manifest, and are declared as path-only dependencies in
+#   [workspace.dependencies]. cargo drops them automatically from the published
+#   manifests, and the publication phase below excludes them as well.
+#
+# - Any other crate is publishable, and will be published iff its current
+#   version isn't already on crates.io (see the crates.io index check below).
+
+# The local crates pinned with an explicit version in
+# [workspace.dependencies], as "<path> <name>" pairs.
+readarray -t pinned_crates < <(
+    tomlq -r '.workspace.dependencies | to_entries[]
+              | select(.value | type == "object")
+              | select(.value.version != null and .value.path != null)
+              | "\(.value.path) \(.key)"' ./Cargo.toml
+)
 
 workspace_version=$(tomlq -r .workspace.package.version ./Cargo.toml)
 workspace_version_array=()
@@ -285,22 +369,22 @@ else
 
     report_progress "Bumping other crates version numbers..."
 
-    for crate in "${independent_crates[@]}"; do
+    for entry in "${pinned_crates[@]}"; do
+        read -r crate_path crate_name <<< "$entry"
         crate_version_array=()
-        read_crate_version "$crate" crate_version_array
-
+        read_crate_version "$crate_path" crate_version_array
         new_crate_version=${crate_version_array[0]}.$((crate_version_array[1] + 1)).0
 
-        read -p "  -- $crate is currently in version $(print_version_array crate_version_array). Bump to the next version $new_crate_version [if no, you'll have a pause later to manually bump those versions if needed] (y/n) ?" -n 1 -r
+        read -p "  -- $crate_name is currently in version $(print_version_array crate_version_array). Bump to the next version $new_crate_version [if no, you'll have a pause later to manually bump those versions if needed] (y/n) ?" -n 1 -r
         echo ""
 
         if [[ $REPLY =~ ^[Yy]$ ]]; then
           # see [^tomlq-sed]
-          sed -i 's/^\(version\s*=\s*"\)[0-9]\+\.[0-9]\+\(\.[0-9]\+\)\?"$/\1'"$new_crate_version"'"/g' "$crate/Cargo.toml"
-          cleanup_actions+=('git restore '"$crate/Cargo.toml")
+          sed -i 's/^\(version\s*=\s*"\)[0-9]\+\.[0-9]\+\(\.[0-9]\+\)\?"$/\1'"$new_crate_version"'"/g' "$crate_path/Cargo.toml"
+          cleanup_actions+=('git restore '"$crate_path/Cargo.toml")
 
-          git add "$crate/Cargo.toml"
-          cleanup_actions+=('git reset -- '"$crate/Cargo.toml")
+          git add "$crate_path/Cargo.toml"
+          cleanup_actions+=('git reset -- '"$crate_path/Cargo.toml")
         fi
     done
 
@@ -312,10 +396,10 @@ else
 
     declare -A version_map
 
-    for crate in "${all_crates[@]}"; do
+    for entry in "${pinned_crates[@]}"; do
+        read -r crate_path crate_name <<< "$entry"
         crate_version_array=()
-        read_crate_version "$crate" crate_version_array
-        crate_name=$(tomlq -r .package.name "$crate/Cargo.toml")
+        read_crate_version "$crate_path" crate_version_array
         # Shellcheck isn't able to understand that we're passing `version_map`
         # to `update_dependencies` as a nameref and claims it's unused.
         # shellcheck disable=SC2034
@@ -324,16 +408,26 @@ else
 
     report_progress "Updating cross-dependencies..."
 
-    for crate in "${all_crates[@]}"; do
+    # In practice, all the version pins to local crates live in the workspace's
+    # [workspace.dependencies] (updated just below), but we conservatively scan
+    # every member's manifest in case one pins a local dependency explicitly.
+    readarray -t workspace_crates < <(
+        cargo metadata --no-deps --offline --format-version 1 \
+            | jq -r '.packages[].manifest_path | rtrimstr("/Cargo.toml")'
+    )
+
+    for crate in "${workspace_crates[@]}"; do
         update_dependencies "crate" "$crate/Cargo.toml" version_map
     done
 
     # Patch workspace dependencies
     update_dependencies "workspace" "./Cargo.toml" version_map
-    # We need to update the lockfile here, at least for the dependencies that we
-    # might have bumped. We changed ./Cargo.toml but Nix tries to build with
-    # --frozen, which will fail if the lockfile is outdated.
-    cargo update "${!version_map[@]}" > /dev/null
+    # We need to update the lockfile here, at least for the crates that we
+    # might have bumped (including manually). We changed manifests but Nix
+    # tries to build with --frozen, which will fail if the lockfile is
+    # outdated. `cargo update --workspace` only refreshes the entries of the
+    # workspace members, leaving third-party dependencies untouched.
+    cargo update --workspace > /dev/null
     cleanup_actions+=("git restore ./Cargo.lock")
 
     git add ./Cargo.lock
@@ -387,46 +481,33 @@ cat <<EOF
 ++ Now preparing the release to crates.io
 EOF
 
-# Path to binary crates that must be tested for installation.
-installables=(cli lsp/nls)
-# The path of all the crates that need to be published. They are published in
-# the same order they appear here, so if there's any dependency between them,
-# please list them in a topological order.
-# TODO: we should only try to publish crates that were actually updated
-crates_to_publish=(vector git flock parser core package nickel "${installables[@]}")
-
-# The crates below aren't published on crates.io because they are only
-# dev-dependencies of the crates to publish (used for tests and benchmarks).
+# From now on, the set of crates to consider is derived from the manifests
+# themselves, via cargo metadata. In particular:
 #
-# What's more, there are circular dependencies between them and the crates to
-# publish above, which would make it difficult to publish them anyhow.
+# - the crates to publish are the workspace members that don't set
+#   `publish = false` (cargo itself drops those from published manifests)
 #
-# Because crates.io require that all dependencies are published, we need to
-# clean them from the various `Cargo.toml` files before publishing.
-crates_to_remove=(nickel-lang-utils lsp-harness)
+# - the binary crates to test for installation are the publishable members
+#   that build a binary;
+#
+# - crates published with their own versioning scheme but not pinned anywhere
+#   (e.g. `nickel-lang`) need no special handling: if their version didn't
+#   change since the last release, they are skipped by the crates.io index
+#   check below.
+metadata=$(mktemp)
+cleanup_actions+=("rm -f $metadata")
+cargo metadata --no-deps --offline --format-version 1 > "$metadata"
 
-report_progress "Removing " "${crates_to_remove[@]}" "from dev-dependencies..."
-
-for crate in "${crates_to_publish[@]}"; do
-    for to_remove in "${crates_to_remove[@]}"; do
-        # see [^tomlq-sed]
-        sed -i '/^\s*'"$to_remove"'\.workspace\s*=\s*true\s*$/d' "$crate/Cargo.toml"
-        # Some of  the dependencies have the form
-        #
-        # ```
-        # deps = { workspace = true, ..etc }
-        # ```
-        #
-        # This case is handled by the following sed command. The `workspace =
-        # true` is most of the time the first attribute of the object, but we
-        # play safe here and allow arbitrary content before it.
-        sed -i '/^\s*'"$to_remove"'\s*=\s*{.*workspace\s*=\s*true/d' "$crate/Cargo.toml"
-    done
-
-    # Stage the modifications
-    git add "$crate/Cargo.toml"
-    cleanup_actions+=('git reset -- '"$crate/Cargo.toml")
-done
+# Directories of the publishable crates that build a binary.
+readarray -t installables < <(
+    jq -r '.packages[]
+           | select(.publish == null)
+           | select(any(.targets[]; (.kind | contains(["bin"]))))
+           | .manifest_path
+           | rtrimstr("/Cargo.toml")' "$metadata"
+)
+# Use paths relative to the repository root for a nicer output.
+installables=("${installables[@]#$PWD/}")
 
 # Generate the nickel grammar so that users of the published crate don't
 # have to deal with lalrpop being slow.
@@ -443,10 +524,10 @@ rm -rf "$temp_target_dir" || true
 git add parser/src/grammar.rs
 cleanup_actions+=("git reset -- parser/src/grammar.rs")
 
-# Cargo requires to commit changes, but the last changes are temporary
-# work-arounds for the crates.io release that aren't supposed to stay. we'll
-# reset them later.
-git commit -m "[release.sh][tmp] clean unpublished crates from dev-dependencies"
+# Cargo requires a clean working tree to package a crate, but the generated
+# grammar is a temporary artifact that isn't supposed to stay: commit it now,
+# and reset it once the publication is done.
+git commit -m "[release.sh][tmp] pre-generate the Nickel grammar for publication"
 cleanup_actions+=("git reset --hard HEAD~")
 
 # We have had reproducibility issues before due to the fact that when installing
@@ -473,16 +554,63 @@ git restore ./Cargo.lock
 
 report_progress "Successfully installed binary crates locally."
 
-for crate in "${crates_to_publish[@]}"; do
-    crate_name=$(tomlq -r .package.name "$crate/Cargo.toml")
-    confirm_proceed "Proceed with publication of $crate_name to crates.io ?"
-    cargo publish -p "$crate_name"
-    report_progress "$crate_name published successfully"
+# crates.io rejects duplicate versions and cargo fails fast on them. Those
+# crates are detected by querying the sparse crates.io index, and excluded from
+# the publication.
+#
+# In cargo metadata's output, `publish` is null when the crate doesn't restrict
+# publication, and an empty array when the manifest sets `publish = false`.
+# cargo metadata also resolves versions inherited from the workspace
+# (`version.workspace = true`), so no fallback is needed.
+readarray -t publishable_crates < <(
+    jq -r '.packages[] | select(.publish == null) | "\(.name) \(.version)"' "$metadata"
+)
+rm -f "$metadata"
+
+report_progress "Checking which crates are already published on crates.io..."
+
+to_publish=()
+to_skip=()
+
+for entry in "${publishable_crates[@]}"; do
+    read -r crate_name crate_version <<< "$entry"
+
+    if version_already_published "$crate_name" "$crate_version"; then
+        report_progress "$crate_name $crate_version is already published: skipping"
+        to_skip+=("$crate_name")
+    else
+        report_progress "$crate_name $crate_version will be published"
+        to_publish+=("$crate_name")
+    fi
 done
+
+if (( ${#to_publish[@]} == 0 )); then
+    echo "++ All publishable crates are already published at their current version."
+    echo "++ Nothing to publish."
+else
+    if (( ${#to_skip[@]} > 0 )); then
+        skip_msg=", skipping already published: ${to_skip[*]}"
+    else
+        skip_msg=""
+    fi
+
+    confirm_proceed "Publishing ${to_publish[*]} to crates.io$skip_msg"
+
+    publish_cmd=(cargo publish --workspace)
+
+    if (( ${#to_skip[@]} > 0 )); then
+        for crate_name in "${to_skip[@]}"; do
+            publish_cmd+=(--exclude "$crate_name")
+        done
+    fi
+
+    "${publish_cmd[@]}"
+    report_progress "Successfully published: ${to_publish[*]}"
+fi
 
 report_progress "All done. Cleaning up..."
 
-# Undo the previous commit massaging dependencies, and restore Cargo.lock.
+# Undo the temporary publication commit (pre-generated grammar).
 git reset --hard HEAD~
 
 cleanup_actions=()

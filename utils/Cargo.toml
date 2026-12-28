@@ -1,6 +1,7 @@
 [package]
 name = "nickel-lang-utils"
 version = "0.1.0"
+publish = false
 description = "Common helper functions for the tests and benchmarks of the nickel-lang crate."
 authors.workspace = true
 edition.workspace = true
