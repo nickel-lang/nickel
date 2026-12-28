@@ -211,6 +211,8 @@ pub enum NormalToken<'input> {
     ContractArrayLazyApp,
     #[token("%contract/record_lazy_apply%")]
     ContractRecordLazyApp,
+    #[token("%contract/record_map%")]
+    ContractRecordMap,
     #[token("%contract/custom%")]
     ContractCustom,
     #[token("%blame%")]

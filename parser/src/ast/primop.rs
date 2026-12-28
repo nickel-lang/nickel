@@ -95,7 +95,13 @@ pub enum PrimOp {
     ///
     /// 1. The record to map on.
     /// 2. (Lazy) The function to map.
+    ///
+    /// The type annotations of the fields are dropped, as they don't apply to the new values.
     RecordMap,
+
+    /// Same as [Self::RecordMap], but for applying contracts to the fields. A contract application
+    /// doesn't replace the values, so the type annotations of the fields are kept.
+    ContractRecordMap,
 
     /// Inverse the polarity of a label.
     ///
@@ -991,6 +997,7 @@ impl fmt::Display for PrimOp {
             RecordStatAccess(_) => write!(f, "record/access"),
             ArrayMap => write!(f, "array/map"),
             RecordMap => write!(f, "record/map"),
+            ContractRecordMap => write!(f, "contract/record_map"),
             LabelFlipPol => write!(f, "label/flip_polarity"),
             LabelPol => write!(f, "label/polarity"),
             LabelGoDom => write!(f, "label/go_dom"),
@@ -1124,6 +1131,7 @@ impl PrimOp {
             | RecordStatAccess(_)
             | ArrayMap
             | RecordMap
+            | ContractRecordMap
             | LabelFlipPol
             | LabelPol
             | LabelGoDom

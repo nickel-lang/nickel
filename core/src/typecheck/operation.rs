@@ -131,7 +131,7 @@ impl PrimOpType for PrimOp {
                 )
             }
             // forall a b. { _ : a} -> (Str -> a -> b) -> { _ : b }
-            PrimOp::RecordMap => {
+            PrimOp::RecordMap | PrimOp::ContractRecordMap => {
                 // Assuming f has type Str -> a -> b,
                 // this has type Dict(a) -> Dict(b)
 

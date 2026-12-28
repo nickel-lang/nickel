@@ -260,7 +260,7 @@
           else
             let extra_fields = split_result.right_only in
             let fields_with_contracts =
-              %record/map%
+              %contract/record_map%
                 split_result.right_center
                 (fun field value =>
                   %contract/apply%
@@ -298,7 +298,7 @@
     fun label value =>
       if %typeof% value == 'Record then
         'Ok (
-          %record/map%
+          %contract/record_map%
             value
             (fun _field field_value =>
               %contract/apply% Contract (%label/go_dict% label) field_value
