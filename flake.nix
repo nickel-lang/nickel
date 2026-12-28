@@ -546,7 +546,6 @@
           pkgs.rust-cbindgen
           pkgs.nixpkgs-fmt
           pkgs.nodejs
-          pkgs.yarn
           pkgs.yq
           pkgs.markdownlint-cli
           pkgs.python3
@@ -644,25 +643,21 @@
       };
 
       # Build the Nickel VSCode extension
-      vscodeExtension = pkgs.stdenv.mkDerivation (finalAttrs: {
+      # importNpmLock takes the dependencies' hashes from package-lock.json, so
+      # the lock file can change, such as in dependabot PRs, without a hash to
+      # update here.
+      vscodeExtension = pkgs.buildNpmPackage {
         pname = "vscode-nickel-lang";
         version = "0.5.0";
         src = pkgs.lib.cleanSource ./lsp/vscode-extension;
 
-        yarnOfflineCache = pkgs.fetchYarnDeps {
-          yarnLock = finalAttrs.src + "/yarn.lock";
-          hash = "sha256-qYylcLdcuzxA18CUgkxzFNkajP/hKxz/hnaxGsNQ1jM=";
-        };
-
-        yarnBuildScript = "compile";
-
-        nativeBuildInputs = with pkgs; [
-          yarnConfigHook
-          yarnBuildHook
-          yarnInstallHook
-          nodejs
-        ];
-      });
+        npmDeps = pkgs.importNpmLock { npmRoot = ./lsp/vscode-extension; };
+        npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+        # Skip install scripts: none is needed to bundle the
+        # extension, and keytar's would compile native code.
+        npmRebuildFlags = [ "--ignore-scripts" ];
+        npmBuildScript = "compile";
+      };
 
       # Copy the markdown user manual to $out.
       userManual = pkgs.stdenv.mkDerivation {

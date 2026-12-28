@@ -58,12 +58,12 @@ nix build .\#vscodeExtension
 
 The VSIX extension will be at `./result/vscode-nickel-lang.vsix`.
 
-### With Yarn
+### With npm
 
 From this directory:
 
 ```console
-yarn install && yarn compile && yarn vsce package --yarn
+npm install && npm run compile && npx vsce package
 ```
 
 The VSIX extension will be at `./vscode-nickel-lang-[version].vsix`.
@@ -73,7 +73,7 @@ The VSIX extension will be at `./vscode-nickel-lang-[version].vsix`.
 Whenever you change `package.json`, you must run the following command:
 
 ```shell
-yarn install
+npm install
 ```
 
-This will update `yarn.lock`.
+This will update `package-lock.json`.
