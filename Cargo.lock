@@ -3728,7 +3728,7 @@ dependencies = [
 
 [[package]]
 name = "nickel-lang"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "codespan-reporting 0.13.1",
  "indexmap",
