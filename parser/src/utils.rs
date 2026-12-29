@@ -11,8 +11,6 @@ use super::error::ParseError;
 use crate::{
     app,
     ast::{
-        Number,
-        combine::merge_doc,
         pattern::bindings::Bindings as _,
         record::{FieldDef, FieldMetadata, Include},
         *,
@@ -24,16 +22,6 @@ use crate::{
     position::{RawSpan, TermPos},
     primop_app,
 };
-
-pub struct ParseNumberError;
-
-pub fn parse_number_sci(slice: &str) -> Result<Number, ParseNumberError> {
-    Number::from_sci_str(slice).ok_or(ParseNumberError)
-}
-
-pub fn parse_number_base(base: u8, slice: &str) -> Result<Number, ParseNumberError> {
-    Number::from_str_radix(slice, base).ok_or(ParseNumberError)
-}
 
 /// Distinguish between the standard string opening delimiter `"`, the multi-line string
 /// opening delimiter `m%"`, and the symbolic string opening delimiter `s%"`.
@@ -251,6 +239,12 @@ impl EtaExpand for ExtendedInfixOp {
 /// structure.
 pub trait AttachToAst<'ast, T> {
     fn attach_to_ast(self, alloc: &'ast AstAlloc, ast: Ast<'ast>) -> T;
+}
+
+/// Merge two optional documentations.
+fn merge_doc<'ast>(doc1: Option<&'ast str>, doc2: Option<&'ast str>) -> Option<&'ast str> {
+    //FIXME: how to merge documentation? Just concatenate?
+    doc1.or(doc2)
 }
 
 impl<'ast> CombineAlloc<'ast> for FieldMetadata<'ast> {

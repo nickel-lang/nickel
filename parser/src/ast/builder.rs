@@ -99,15 +99,6 @@ impl<'ast, A> Field<'ast, A> {
         self
     }
 
-    /// Attach multiple contracts to the field
-    pub fn contracts<I>(mut self, contracts: I) -> Self
-    where
-        I: IntoIterator<Item = Type<'ast>>,
-    {
-        self.contracts.extend(contracts);
-        self
-    }
-
     /// Attach a type annotation to the field
     pub fn types(mut self, typ: impl Into<Type<'ast>>) -> Self {
         self.metadata.annotation.typ = Some(typ.into());
@@ -117,12 +108,6 @@ impl<'ast, A> Field<'ast, A> {
     /// Set the field's merge priority
     pub fn priority(mut self, priority: MergePriority) -> Self {
         self.metadata.priority = priority;
-        self
-    }
-
-    /// Set the field's metadata all at once
-    pub fn metadata(mut self, metadata: FieldMetadata<'ast>) -> Self {
-        self.metadata = metadata;
         self
     }
 }
@@ -277,17 +262,6 @@ impl<'ast> Record<'ast> {
         self
     }
 
-    /// Adds an `include` expression (define a field by taking it from the outer environment).
-    pub fn include(self, ident: LocIdent) -> Self {
-        self.include_with_metadata(ident, Default::default())
-    }
-
-    /// Adds an `include` expression with associated metadata.
-    pub fn include_with_metadata(mut self, ident: LocIdent, metadata: FieldMetadata<'ast>) -> Self {
-        self.includes.push(Include { ident, metadata });
-        self
-    }
-
     /// Start constructing a field at the given path
     pub fn path<It, I>(self, path: It) -> Field<'ast, Record<'ast>>
     where
@@ -306,12 +280,6 @@ impl<'ast> Record<'ast> {
     /// Mark this record as "open" when used as a contract
     pub fn open(mut self) -> Self {
         self.open = true;
-        self
-    }
-
-    /// Mark this record as "open" when used as a contract, depending on the value of `open`
-    pub fn set_open(mut self, open: bool) -> Self {
-        self.open = open;
         self
     }
 

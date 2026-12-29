@@ -3932,7 +3932,6 @@ dependencies = [
  "lalrpop-util",
  "logos",
  "metrics",
- "metrics-util",
  "nickel-lang-vector",
  "ouroboros",
  "pretty",
@@ -3941,8 +3940,6 @@ dependencies = [
  "saphyr-parser",
  "serde",
  "serde_json",
- "simple-counter",
- "test-generator",
  "toml_edit",
  "typed-arena",
 ]

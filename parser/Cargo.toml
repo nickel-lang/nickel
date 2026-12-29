@@ -11,7 +11,7 @@ repository.workspace = true
 readme.workspace = true
 
 [features]
-metrics = ["dep:metrics", "dep:metrics-util"]
+metrics = ["dep:metrics"]
 clap = ["dep:clap"]
 nix-experimental = []
 incremental-experimental = []
@@ -29,7 +29,6 @@ indexmap.workspace = true
 lalrpop-util.workspace = true
 logos.workspace = true
 metrics = { workspace = true, optional = true }
-metrics-util = { workspace = true, optional = true }
 nickel-lang-vector.workspace = true
 ouroboros.workspace = true
 pretty.workspace = true
@@ -37,7 +36,6 @@ regex.workspace = true
 saphyr-parser.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
-simple-counter.workspace = true
 toml_edit.workspace = true
 typed-arena.workspace = true
 
@@ -46,7 +44,6 @@ lalrpop.workspace = true
 
 [dev-dependencies]
 assert_matches.workspace = true
-test-generator.workspace = true
 indoc.workspace = true
 insta = { workspace = true, features = ["filters"] }
 pretty_assertions.workspace = true

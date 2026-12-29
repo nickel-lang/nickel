@@ -2030,21 +2030,6 @@ impl IntoDiagnostics for ParseError {
                     .with_labels(labels)
                     .with_notes(notes)
             }
-            ParseError::RecursiveLetPattern(span) => Diagnostic::error()
-                .with_message("recursive destructuring is not supported")
-                .with_labels(vec![primary(&span)])
-                .with_notes(vec![
-                    "A destructuring let-binding can't be recursive. Try removing the `rec` \
-                        from `let rec`."
-                        .into(),
-                    "You can reference other fields of a record recursively \
-                        from within a field, so you might not need the recursive let."
-                        .into(),
-                ]),
-            ParseError::PatternInLetBlock(span) => Diagnostic::error()
-                .with_message("destructuring patterns are not currently permitted in let blocks")
-                .with_labels(vec![primary(&span)])
-                .with_notes(vec!["Try re-writing your let block as nested `let ... in` expressions.".into()]),
             ParseError::TypeVariableKindMismatch { ty_var, span } => Diagnostic::error()
                 .with_message(format!(
                     "the type variable `{ty_var}` is used in conflicting ways"
