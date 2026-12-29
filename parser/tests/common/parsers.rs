@@ -25,6 +25,29 @@ pub enum Entry {
     CliFieldAssignment,
 }
 
+impl Entry {
+    /// Read the entry point from an optional `# entry: <name>` header on the first line of a
+    /// source. Defaults to [Entry::Term].
+    pub fn from_header(source: &str) -> Entry {
+        let Some(name) = source
+            .lines()
+            .next()
+            .and_then(|line| line.strip_prefix("# entry:"))
+        else {
+            return Entry::Term;
+        };
+
+        match name.trim() {
+            "term" => Entry::Term,
+            "extended_term" => Entry::ExtendedTerm,
+            "fixed_type" => Entry::FixedType,
+            "static_field_path" => Entry::StaticFieldPath,
+            "cli_field_assignment" => Entry::CliFieldAssignment,
+            other => panic!("unknown entry point `{other}` in header"),
+        }
+    }
+}
+
 /// The result of parsing one input with one entry point.
 pub struct Outcome {
     /// A compact, canonical rendering of the parsed value, if the parser produced one. Positions
@@ -142,88 +165,6 @@ fn abbreviate_spans(rendering: &str) -> String {
     }
 
     out.push_str(rest);
-    out
-}
-
-/// Re-indent a compact `{:?}` rendering, one field or element per line, for readable diffs. This
-/// is a best-effort approximation of `{:#?}`, which we can't use directly: its size is quadratic in
-/// the depth of the tree, which is prohibitive for some inputs of the corpus.
-pub fn prettify(compact: &str) -> String {
-    const GENERATED: &str = " (generated)";
-
-    let bytes = compact.as_bytes();
-    let mut out = String::with_capacity(compact.len() * 2);
-    let mut depth = 0usize;
-    let mut idx = 0;
-
-    let newline = |out: &mut String, depth: usize| {
-        out.push('\n');
-        out.extend(std::iter::repeat_n(' ', 4 * depth));
-    };
-
-    while idx < bytes.len() {
-        match bytes[idx] {
-            // Strings and identifiers are copied verbatim (we only split on ASCII delimiters, so
-            // working on bytes is fine)
-            delim @ (b'"' | b'`') => {
-                let mut end = idx + 1;
-                while end < bytes.len() && bytes[end] != delim {
-                    end += if delim == b'"' && bytes[end] == b'\\' {
-                        2
-                    } else {
-                        1
-                    };
-                }
-                end = (end + 1).min(bytes.len());
-                if delim == b'`' && compact[end..].starts_with(GENERATED) {
-                    end += GENERATED.len();
-                }
-                out.push_str(&compact[idx..end]);
-                idx = end;
-                continue;
-            }
-            open @ (b'{' | b'(' | b'[') => {
-                out.push(open as char);
-                let next = bytes[idx + 1..].iter().position(|b| *b != b' ');
-                let closing = next.map(|offset| bytes[idx + 1 + offset]);
-
-                if matches!(closing, Some(b'}' | b')' | b']')) {
-                    // Empty: `{}`, `()`, `[]` or `{ }`.
-                    out.push(closing.unwrap() as char);
-                    idx += 2 + next.unwrap();
-                    continue;
-                }
-
-                depth += 1;
-                newline(&mut out, depth);
-                if bytes.get(idx + 1) == Some(&b' ') {
-                    idx += 1;
-                }
-            }
-            close @ (b'}' | b')' | b']') => {
-                depth = depth.saturating_sub(1);
-                let trimmed = out.trim_end_matches(' ').len();
-                out.truncate(trimmed);
-                newline(&mut out, depth);
-                out.push(close as char);
-            }
-            b',' if bytes.get(idx + 1) == Some(&b' ') => {
-                out.push(',');
-                newline(&mut out, depth);
-                idx += 1;
-            }
-            _ => {
-                // Copy the whole UTF-8 character.
-                let len = compact[idx..].chars().next().unwrap().len_utf8();
-                out.push_str(&compact[idx..idx + len]);
-                idx += len;
-                continue;
-            }
-        }
-
-        idx += 1;
-    }
-
     out
 }
 

@@ -3,8 +3,9 @@
 //! Sources:
 //!
 //! - Every `.ncl` file of the repository (stdlib, examples, benchmarks, integration and snapshot
-//!   tests, LSP fixtures, ...). LSP fixtures bundling several files and LSP requests (`### /path`
-//!   headers) are split into their constituent files.
+//!   tests, LSP fixtures, ...), parsed as a term unless its first line selects another entry
+//!   point (see [Entry::from_header]). LSP fixtures bundling several files and LSP requests
+//!   (`### /path` headers) are split into their constituent files.
 //! - The Nickel code blocks of the user manual (`doc/manual/*.md`), following the conventions of
 //!   `core/tests/manual`: REPL inputs are parsed with the `ExtendedTerm` entry point.
 //! - Inputs for the secondary entry points (`FixedType`, `StaticFieldPath`, `CliFieldAssignment`),
@@ -66,7 +67,7 @@ pub fn collect() -> Vec<Case> {
         } else {
             cases.push(Case {
                 name,
-                entry: Entry::Term,
+                entry: Entry::from_header(&source),
                 source,
             });
         }

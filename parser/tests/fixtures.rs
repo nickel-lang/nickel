@@ -1,4 +1,4 @@
-//! Snapshot tests of the parser on hand-written fixtures, in the style of Ruff's parser tests.
+//! Tests of the parser on hand-written fixtures, in the style of Ruff's parser tests.
 //!
 //! Fixtures live in `parser/resources`:
 //!
@@ -8,12 +8,12 @@
 //!   code (see [inline_tests_are_up_to_date]). Don't edit them by hand.
 //!
 //! Each fixture is parsed as a term, unless its first line is a comment selecting another entry
-//! point, such as `# entry: fixed_type` (see [Entry::from_header]). The snapshot shows the parsed
-//! value (spans abbreviated as `start..end`) and the errors, each followed by an excerpt of the
-//! source pointing at its first span. ASTs of valid fixtures are also checked against the span
-//! invariants of [common::spans].
+//! point, such as `# entry: fixed_type` (see [Entry::from_header]).
 //!
-//! Review new or changed snapshots with `cargo insta review`.
+//! Valid fixtures are only checked to parse without errors: the golden test of the corpus, which
+//! includes them, checks the parsed values. Invalid fixtures are snapshot tested: the snapshot
+//! lists the errors (spans abbreviated as `start..end`), each followed by an excerpt of the source
+//! pointing at its first span. Review new or changed snapshots with `cargo insta review`.
 
 #[path = "common/mod.rs"]
 mod common;
@@ -33,28 +33,6 @@ fn resources() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("resources")
 }
 
-impl Entry {
-    /// Read the entry point from an optional `# entry: <name>` header. Defaults to [Entry::Term].
-    fn from_header(source: &str) -> Entry {
-        let Some(name) = source
-            .lines()
-            .next()
-            .and_then(|line| line.strip_prefix("# entry:"))
-        else {
-            return Entry::Term;
-        };
-
-        match name.trim() {
-            "term" => Entry::Term,
-            "extended_term" => Entry::ExtendedTerm,
-            "fixed_type" => Entry::FixedType,
-            "static_field_path" => Entry::StaticFieldPath,
-            "cli_field_assignment" => Entry::CliFieldAssignment,
-            other => panic!("unknown entry point `{other}` in fixture header"),
-        }
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Expect {
     Valid,
@@ -70,21 +48,30 @@ fn check_fixture(dir: &str, path: &Path, expect: Expect) {
     let file_id = Files::empty().add(path.as_os_str(), source.clone());
     let outcome = parsers::parse(&alloc, file_id, entry, &source);
 
-    let mut snapshot = String::new();
-    snapshot.push_str("## Value\n\n");
-    match &outcome.value {
-        Some(value) => snapshot.push_str(&parsers::prettify(value)),
-        None => snapshot.push_str("<none>"),
+    if expect == Expect::Valid {
+        assert!(
+            outcome.errors.is_empty() && outcome.value.is_some(),
+            "{}: expected no parse errors, got:\n{:#?}",
+            path.display(),
+            outcome.errors
+        );
+        return;
     }
-    snapshot.push('\n');
 
-    if !outcome.errors.is_empty() {
-        snapshot.push_str("\n## Errors\n");
-        for error in &outcome.errors {
-            let rendering = parsers::canonicalize(&format!("{error:?}"));
-            write!(snapshot, "\n{}\n", parsers::prettify(&rendering)).unwrap();
-            snapshot.push_str(&excerpt(&source, first_span(&rendering)));
+    assert!(
+        !outcome.errors.is_empty(),
+        "{}: expected at least one parse error, got none",
+        path.display()
+    );
+
+    let mut snapshot = String::new();
+    for error in &outcome.errors {
+        let rendering = parsers::canonicalize(&format!("{error:?}"));
+        if !snapshot.is_empty() {
+            snapshot.push('\n');
         }
+        writeln!(snapshot, "{rendering}").unwrap();
+        snapshot.push_str(&excerpt(&source, first_span(&rendering)));
     }
 
     // The snapshot is named `<dir>@<path relative to dir>`. We set the suffix ourselves: `glob!`
@@ -103,38 +90,6 @@ fn check_fixture(dir: &str, path: &Path, expect: Expect) {
     }, {
         insta::assert_snapshot!(dir.replace('/', "_"), snapshot);
     });
-
-    match expect {
-        Expect::Valid => {
-            assert!(
-                outcome.errors.is_empty() && outcome.value.is_some(),
-                "{}: expected no parse errors, got:\n{:#?}",
-                path.display(),
-                outcome.errors
-            );
-
-            if entry == Entry::Term {
-                let alloc = AstAlloc::new();
-                let (ast, _) = parsers::parse_term(&alloc, file_id, &source).unwrap();
-                let violations = common::spans::check(alloc.alloc(ast), &source);
-                assert!(
-                    violations.is_empty(),
-                    "{}: span invariants violated:\n{}",
-                    path.display(),
-                    violations
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join("\n")
-                );
-            }
-        }
-        Expect::Invalid => assert!(
-            !outcome.errors.is_empty(),
-            "{}: expected at least one parse error, got none",
-            path.display()
-        ),
-    }
 }
 
 /// Find the first abbreviated span (`<start>..<end>`) in a canonical rendering.

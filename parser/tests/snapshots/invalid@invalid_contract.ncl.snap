@@ -3,15 +3,7 @@ source: parser/tests/fixtures.rs
 description: Term
 input_file: parser/resources/invalid/invalid_contract.ncl
 ---
-## Value
-
-<none>
-
-## Errors
-
-InvalidContract(
-    4..5
-)
+InvalidContract(4..5)
   |
 1 | 1 | 2
   |     ^
