@@ -419,10 +419,10 @@ impl PrimOpType for PrimOp {
                     mk_uniftype::str(),
                 )
             }
-            // [| 'Json, 'Toml, 'Yaml, 'YamlDocuments |] -> String -> Dyn
+            // [| 'Json, 'Toml, 'Yaml, 'YamlDocuments, 'Kdl |] -> String -> Dyn
             PrimOp::Deserialize => (
                 vec![
-                    mk_uty_enum!("Json", "Toml", "Yaml", "YamlDocuments"),
+                    mk_uty_enum!("Json", "Toml", "Yaml", "YamlDocuments", "Kdl"),
                     mk_uniftype::str(),
                 ],
                 mk_uniftype::dynamic(),

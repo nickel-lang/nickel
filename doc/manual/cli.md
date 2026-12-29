@@ -393,7 +393,7 @@ For example, the following tests will succeed:
 ## `nickel convert`: convert data to Nickel format
 
 The `nickel convert` command allows you to convert plain data (JSON, YAML,
-TOML, or text) into Nickel format. For example, if the file `data.json` contains
+TOML, KDL, or text) into Nickel format. For example, if the file `data.json` contains
 `{ "foo": 1 }` then `nickel convert data.json` will output `{ foo = 1 }`.
 Text files will be converted to Nickel strings: if `data.txt` contains the
 string `Hello, "world"` then `nickel convert data.txt` will output

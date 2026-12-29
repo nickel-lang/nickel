@@ -1,0 +1,8 @@
+package {
+    name my-pkg
+    version "1.2.3"
+    dependencies platform=windows {
+        winapi "1.0.0" path="./crates/my-winapi-fork"
+    }
+}
+(author)contributor "node with spaces" 42 1.5 #null #true #inf (u8)255 key=1 key=2

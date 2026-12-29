@@ -105,6 +105,10 @@ impl ConvertCommand {
                 nickel_lang_core::serialize::toml_deser::ast_from_str(&alloc, &data, file_id)
                     .map_err(|e| ParseError::from_toml(e, file_id).into())
             }
+            InputFormat::Kdl => {
+                nickel_lang_core::serialize::kdl::load_kdl(&alloc, &data, Some(file_id))
+                    .map_err(|e| e.into())
+            }
             InputFormat::Text => {
                 // We convert text to Nickel by wrapping it in a string.
                 Ok(Node::String(alloc.alloc_str(&data)).into())

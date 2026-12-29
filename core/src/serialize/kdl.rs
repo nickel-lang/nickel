@@ -1,4 +1,4 @@
-//! Export to [KDL](https://kdl.dev).
+//! Export to and import from [KDL](https://kdl.dev).
 //!
 //! Unlike JSON, YAML or TOML, KDL has no arrays or maps: a document is trees of named nodes,
 //! optionally decorated with arguments and properties. So a Nickel value exported to KDL must
@@ -7,6 +7,10 @@
 //! empty.
 //!
 //! Properties are written in alphabetical order.
+//!
+//! Import produces every field that the contract would default, so that imported values are
+//! already in the contract's normal form. Of several properties with the same name, the rightmost
+//! wins, as the KDL specification says.
 use super::{
     NickelPointerElem,
     float::{MINUS_INF_TAG, NOT_A_NUMBER_TAG, PLUS_INF_TAG},
@@ -18,6 +22,8 @@ use crate::{
 };
 
 use kdl::{KdlDocument, KdlEntry, KdlNode, KdlValue};
+
+pub use load::{load_kdl, load_kdl_value};
 
 type Result<T> = std::result::Result<T, PointedExportErrorData>;
 
@@ -192,4 +198,142 @@ fn error(value: &NickelValue, expected: &str) -> PointedExportErrorData {
         expected: expected.to_owned(),
     }
     .into()
+}
+
+mod load {
+    use super::super::{ast_to_term, float};
+    use crate::{
+        error::ParseError,
+        eval::value::NickelValue,
+        files::FileId,
+        position::{PosTable, RawSpan, TermPos},
+    };
+
+    use codespan::ByteIndex;
+    use kdl::{KdlDocument, KdlEntry, KdlError, KdlIdentifier, KdlNode, KdlValue};
+    use miette::SourceSpan;
+    use nickel_lang_parser::ast::{
+        Ast, AstAlloc, Node,
+        builder::{Field, Record},
+    };
+    use std::collections::BTreeMap;
+
+    /// Parses a KDL document and converts it to an [`Ast`].
+    ///
+    /// If `file_id` is provided, the `Ast` has its positions filled out.
+    pub fn load_kdl<'ast>(
+        alloc: &'ast AstAlloc,
+        s: &str,
+        file_id: Option<FileId>,
+    ) -> Result<Ast<'ast>, ParseError> {
+        let doc = KdlDocument::parse_v2(s).map_err(|err| parse_error(err, file_id))?;
+        Ok(Loader { alloc, file_id }.document(&doc))
+    }
+
+    /// Parses a KDL document and converts it to a [`NickelValue`].
+    ///
+    /// If `file_id` is provided, the `NickelValue` has its positions filled out.
+    pub fn load_kdl_value(
+        pos_table: &mut PosTable,
+        s: &str,
+        file_id: Option<FileId>,
+    ) -> Result<NickelValue, ParseError> {
+        let alloc = AstAlloc::new();
+        Ok(ast_to_term(pos_table, load_kdl(&alloc, s, file_id)?))
+    }
+
+    /// Reports the first of the errors of the KDL parser.
+    fn parse_error(err: KdlError, file_id: Option<FileId>) -> ParseError {
+        let diagnostic = err.diagnostics.first();
+        let msg = diagnostic.map_or_else(|| err.to_string(), |d| d.to_string());
+        let span = file_id.zip(diagnostic).map(|(id, d)| raw_span(id, d.span));
+
+        ParseError::ExternalFormatError("kdl".to_owned(), msg, span)
+    }
+
+    fn raw_span(src_id: FileId, span: SourceSpan) -> RawSpan {
+        RawSpan {
+            src_id,
+            start: ByteIndex(span.offset() as u32),
+            end: ByteIndex((span.offset() + span.len()) as u32),
+        }
+    }
+
+    struct Loader<'ast> {
+        alloc: &'ast AstAlloc,
+        file_id: Option<FileId>,
+    }
+
+    impl<'ast> Loader<'ast> {
+        fn document(&self, doc: &KdlDocument) -> Ast<'ast> {
+            let nodes: Vec<_> = doc.nodes().iter().map(|node| self.node(node)).collect();
+            self.at(doc.span(), self.alloc.array(nodes))
+        }
+
+        fn node(&self, node: &KdlNode) -> Ast<'ast> {
+            let entries = node.entries().iter();
+            let arguments: Vec<_> = entries
+                .clone()
+                .filter(|entry| entry.name().is_none())
+                .map(|entry| self.entry(entry))
+                .collect();
+            // Of several properties with the same name, the map keeps the last.
+            let properties: BTreeMap<_, _> = entries
+                .filter_map(|entry| Some((entry.name()?.value(), self.entry(entry))))
+                .collect();
+            let children = match node.children() {
+                Some(children) => self.document(children),
+                None => self.alloc.array([]).into(),
+            };
+            let fields = [
+                ("name", self.identifier(node.name())),
+                ("arguments", self.alloc.array(arguments).into()),
+                ("properties", self.record(None, properties)),
+                ("children", children),
+            ];
+
+            self.at(node.span(), self.record(node.ty(), fields))
+        }
+
+        fn entry(&self, entry: &KdlEntry) -> Ast<'ast> {
+            let value = match entry.value() {
+                KdlValue::String(s) => self.alloc.string(s),
+                KdlValue::Integer(i) => self.alloc.number((*i).into()),
+                KdlValue::Float(f) => float::ast::deserialize_float(self.alloc, *f),
+                KdlValue::Bool(b) => Node::Bool(*b),
+                KdlValue::Null => Node::Null,
+            };
+            let fields = [("value", self.at(entry.span(), value))];
+
+            self.at(entry.span(), self.record(entry.ty(), fields))
+        }
+
+        /// Builds a record, with an additional `type` field if there is a type annotation.
+        fn record<'a>(
+            &self,
+            ty: Option<&KdlIdentifier>,
+            fields: impl IntoIterator<Item = (&'a str, Ast<'ast>)>,
+        ) -> Ast<'ast> {
+            let ty = ty.map(|ty| ("type", self.identifier(ty)));
+            let fields = ty.into_iter().chain(fields);
+
+            Record::from_iterator(
+                self.alloc,
+                fields.map(|(name, value)| Field::name(name).value(value)),
+            )
+            .build(self.alloc)
+        }
+
+        fn identifier(&self, id: &KdlIdentifier) -> Ast<'ast> {
+            self.at(id.span(), self.alloc.string(id.value()))
+        }
+
+        /// Sets the position of a node.
+        fn at(&self, span: SourceSpan, ast: impl Into<Ast<'ast>>) -> Ast<'ast> {
+            let pos = self
+                .file_id
+                .map_or(TermPos::None, |id| raw_span(id, span).into());
+            ast.into().with_pos(pos)
+        }
+    }
 }

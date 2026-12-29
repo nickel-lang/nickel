@@ -65,6 +65,7 @@ pub enum InputFormat {
     Json,
     Yaml,
     Toml,
+    Kdl,
     #[cfg(feature = "nix-experimental")]
     Nix,
     Text,
@@ -78,6 +79,7 @@ impl InputFormat {
             Some("json") => Some(InputFormat::Json),
             Some("yaml") | Some("yml") => Some(InputFormat::Yaml),
             Some("toml") => Some(InputFormat::Toml),
+            Some("kdl") => Some(InputFormat::Kdl),
             #[cfg(feature = "nix-experimental")]
             Some("nix") => Some(InputFormat::Nix),
             Some("txt") => Some(InputFormat::Text),
@@ -91,6 +93,7 @@ impl InputFormat {
             InputFormat::Json => "Json",
             InputFormat::Yaml => "Yaml",
             InputFormat::Toml => "Toml",
+            InputFormat::Kdl => "Kdl",
             InputFormat::Text => "Text",
             #[cfg(feature = "nix-experimental")]
             InputFormat::Nix => "Nix",
@@ -114,6 +117,7 @@ impl std::str::FromStr for InputFormat {
             "Text" => InputFormat::Text,
             "Yaml" => InputFormat::Yaml,
             "Toml" => InputFormat::Toml,
+            "Kdl" => InputFormat::Kdl,
             #[cfg(feature = "nix-experimental")]
             "Nix" => InputFormat::Nix,
             _ => return Err(()),

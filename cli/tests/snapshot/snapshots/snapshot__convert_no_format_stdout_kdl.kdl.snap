@@ -1,0 +1,57 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: out
+---
+[
+  {
+    name = "package",
+    arguments = [  ],
+    properties = {},
+    children =
+      [
+          {
+            name = "name",
+            arguments = [ { value = "my-pkg" } ],
+            properties = {},
+            children = [  ]
+          },
+          {
+            name = "version",
+            arguments = [ { value = "1.2.3" } ],
+            properties = {},
+            children = [  ]
+          },
+          {
+            name = "dependencies",
+            arguments = [  ],
+            properties = { platform = { value = "windows" } },
+            children =
+              [
+                  {
+                    name = "winapi",
+                    arguments = [ { value = "1.0.0" } ],
+                    properties =
+                      { path = { value = "./crates/my-winapi-fork" } },
+                    children = [  ]
+                  }
+                ]
+          }
+        ]
+  },
+  {
+    type = "author",
+    name = "contributor",
+    arguments =
+      [
+          { value = "node with spaces" },
+          { value = 42 },
+          { value = 1.5 },
+          { value = null },
+          { value = true },
+          { value = 'PlusInfinity },
+          { type = "u8", value = 255 }
+        ],
+    properties = { key = { value = 2 } },
+    children = [  ]
+  }
+]
