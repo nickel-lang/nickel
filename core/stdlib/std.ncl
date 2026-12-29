@@ -1319,6 +1319,33 @@
                   %blame% ctr_label,
           },
 
+    Nullable
+      | Dyn -> Dyn
+      | doc m%"
+          Builds a contract that accepts `null`, or any value satisfying the
+          given contract.
+
+          # Examples
+
+          ```nickel multiline
+          null | std.contract.Nullable Number
+          # => null
+
+          1 | std.contract.Nullable Number
+          # => 1
+
+          "a" | std.contract.Nullable Number
+          # => error: contract broken by a value
+          ```
+        "%
+      = fun Contract =>
+        %contract/custom% (fun label value =>
+          if value == null then
+            'Ok value
+          else
+            std.contract.check Contract label value
+        ),
+
     blame
       | doc m%"
           Raises blame for a given label.

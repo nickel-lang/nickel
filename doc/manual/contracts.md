@@ -354,6 +354,8 @@ in
 ]
 ```
 
+The standard library provides this contract as `std.contract.Nullable`.
+
 #### `apply` vs `check`
 
 The stdlib provides two variants for applying a contract. The difference lies in
