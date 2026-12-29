@@ -109,7 +109,7 @@ struct OpNEvalData {
 
 /// A string representation of the type of the first argument of serialization-related primitive
 /// operations. This is a Nickel enum of the supported serialization formats.
-static ENUM_FORMAT: &str = "[| 'Json, 'Toml, 'Yaml, 'YamlDocuments |]";
+static ENUM_FORMAT: &str = "[| 'Json, 'Toml, 'Yaml, 'YamlDocuments, 'Kdl |]";
 
 impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
     /// Proceeds to the next step of the evaluation of a primitive operation.
@@ -2637,6 +2637,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                     "Yaml" => ExportFormat::Yaml,
                     "YamlDocuments" => ExportFormat::YamlDocuments,
                     "Toml" => ExportFormat::Toml,
+                    "Kdl" => ExportFormat::Kdl,
                     _ => return mk_err_fst(),
                 };
 

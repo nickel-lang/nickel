@@ -2670,6 +2670,109 @@
       = fun x fs => std.array.fold_left (|>) x fs,
   },
 
+  kdl
+    | doc m%"
+      Contracts describing KDL documents.
+
+      KDL has no arrays or maps: a KDL document is trees of named nodes,
+      optionally decorated with arguments and properties. So a Nickel value
+      exported to KDL must itself be tree shaped, as specified by `Document`.
+    "%
+    =
+      let Untyped =
+        std.contract.any_of [
+          String,
+          Number,
+          Bool,
+          std.contract.from_predicate (fun x => x == null),
+          [| 'PlusInfinity, 'MinusInfinity, 'NotANumber |],
+        ]
+      in
+      {
+        Value
+          | doc m%"
+            A KDL value is a `{ type, value }` record. The `value` is a string,
+            a number, a boolean or `null`, and the optional `type` annotates it,
+            as in `(u8)1`.
+
+            This is a normalizing contract, which also accepts a bare `value`
+            and converts it to a record.
+
+            The non-finite floats `#inf`, `#-inf` and `#nan` are the enum tags
+            `'PlusInfinity`, `'MinusInfinity` and `'NotANumber`, as when
+            importing JSON, YAML or TOML.
+
+            ```nickel multiline
+            { type = "u8", value = 1 } | std.kdl.Value
+            # => { type = "u8", value = 1 }
+
+            "hello" | std.kdl.Value
+            # => { value = "hello" }
+
+            'PlusInfinity | std.kdl.Value
+            # => { value = 'PlusInfinity }
+
+            [1] | std.kdl.Value
+            # => error: contract broken by the value of `value`
+            ```
+          "%
+          =
+            std.contract.custom (fun label v =>
+              std.contract.check
+                { type | String | optional, value | Untyped }
+                label
+                (if std.is_record v then v else { value = v })
+            ),
+
+        Node
+          | doc m%"
+            A KDL node. It has a `name`, and optionally a `type` annotation,
+            `arguments`, `properties` and `children`.
+
+            # Examples
+
+            ```nickel multiline
+            { name = "version", arguments = ["1.2.3"] } | std.kdl.Node
+            # => {
+            #   arguments = [{ value = "1.2.3" }],
+            #   children = [],
+            #   name = "version",
+            #   properties = {},
+            # }
+            ```
+          "%
+          = {
+            type | String | optional,
+            name | String,
+            arguments | Array Value | default = [],
+            properties | { _ | Value } | default = {},
+            children | Array Node | default = [],
+          },
+
+        Document
+          | doc m%"
+            A KDL document: an array of nodes.
+
+            # Examples
+
+            ```nickel multiline
+            let document
+              | std.kdl.Document
+              = [
+                {
+                  name = "dependencies",
+                  properties.platform = "windows",
+                  children = [{ name = "winapi", arguments = ["1.0.0"] }],
+                },
+              ]
+            in
+            std.serialize 'Kdl document
+            # => "dependencies platform=windows {\n    winapi \"1.0.0\"\n}\n"
+            ```
+          "%
+          = Array Node,
+      },
+
   number = {
     Integer
       | doc m%"
@@ -5399,12 +5502,15 @@
     = fun type s => %hash% type s,
 
   serialize
-    : [| 'Json, 'Toml, 'Yaml, 'YamlDocuments |] -> Dyn -> String
+    : [| 'Json, 'Toml, 'Yaml, 'YamlDocuments, 'Kdl |] -> Dyn -> String
     | doc m%"
       Serializes a value into the desired representation.
 
       The `'YamlDocuments` variant serializes an array into a YAML
       file containing multiple documents.
+
+      The `'Kdl` variant serializes a KDL document, as described by
+      `std.kdl.Document`.
 
       # Examples
 
@@ -5414,6 +5520,15 @@
 
       serialize 'YamlDocuments [{ hello = "Hello" }, { world = "World" }]
       # => "---\nhello: Hello\n...\n---\nworld: World\n...\n"
+
+      serialize 'Kdl [
+        {
+          name = "hello",
+          arguments = [{ value = "world" }],
+          properties.n.value = 1,
+        },
+      ]
+      # => "hello world n=1\n"
       ```
     "%
     = fun format x => %serialize% format (%force% x),

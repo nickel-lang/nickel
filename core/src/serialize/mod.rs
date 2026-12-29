@@ -17,6 +17,7 @@ use once_cell::sync::Lazy;
 
 use std::{fmt, io};
 
+pub mod kdl;
 pub mod yaml;
 
 /// Available export formats.
@@ -35,6 +36,8 @@ pub enum ExportFormat {
     /// converted into its own document.
     YamlDocuments,
     Toml,
+    /// The output data must be an array of nodes, as described by the `std.kdl.Document` contract.
+    Kdl,
 }
 
 impl fmt::Display for ExportFormat {
@@ -45,6 +48,7 @@ impl fmt::Display for ExportFormat {
             Self::Yaml => write!(f, "yaml"),
             Self::YamlDocuments => write!(f, "yaml-documents"),
             Self::Toml => write!(f, "toml"),
+            Self::Kdl => write!(f, "kdl"),
         }
     }
 }
@@ -120,9 +124,9 @@ impl fmt::Display for ParseFormatError {
 // Nickel number (NaN and infs)
 mod float {
     // Enum tags used for non-representable float values.
-    const PLUS_INF_TAG: &str = "PlusInfinity";
-    const MINUS_INF_TAG: &str = "MinusInfinity";
-    const NOT_A_NUMBER_TAG: &str = "NotANumber";
+    pub(super) const PLUS_INF_TAG: &str = "PlusInfinity";
+    pub(super) const MINUS_INF_TAG: &str = "MinusInfinity";
+    pub(super) const NOT_A_NUMBER_TAG: &str = "NotANumber";
 
     pub mod value {
         use super::{MINUS_INF_TAG, NOT_A_NUMBER_TAG, PLUS_INF_TAG};
@@ -556,7 +560,10 @@ pub fn validate(format: ExportFormat, value: &NickelValue) -> Result<(), Pointed
         match value.content_ref() {
             // TOML doesn't support null values
             ValueContentRef::Null
-                if format == ExportFormat::Json || format == ExportFormat::Yaml =>
+                if matches!(
+                    format,
+                    ExportFormat::Json | ExportFormat::Yaml | ExportFormat::Kdl
+                ) =>
             {
                 Ok(())
             }
@@ -717,6 +724,11 @@ where
                     .write_all(s.as_bytes())
                     .map_err(|err| ExportErrorKind::Other(err.to_string()))
             }),
+        ExportFormat::Kdl => {
+            let mut doc = kdl::to_document(value)?;
+            doc.autoformat();
+            write!(writer, "{doc}").map_err(|err| ExportErrorKind::Other(err.to_string()))
+        }
         ExportFormat::Text => match value.as_string() {
             Some(s) => writer
                 .write_all(s.as_bytes())

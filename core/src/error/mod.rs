@@ -675,6 +675,11 @@ pub enum ExportErrorKind {
     ExpectedArray {
         value: NickelValue,
     },
+    /// The value doesn't follow the structure of a KDL document.
+    KdlStructure {
+        value: NickelValue,
+        expected: String,
+    },
     Other(String),
 }
 
@@ -2909,6 +2914,20 @@ impl IntoDiagnostics for ExportErrorData {
                 vec![
                     Diagnostic::error()
                         .with_message("yaml-documents export expects an array")
+                        .with_labels(vec![primary_term(&pos_table, &value, files)])
+                        .with_notes(notes),
+                ]
+            }
+            ExportErrorKind::KdlStructure { value, expected } => {
+                notes.push(
+                    "Apply the `std.kdl.Document` contract to check the structure of the document \
+                    and to convert bare values to records."
+                        .into(),
+                );
+
+                vec![
+                    Diagnostic::error()
+                        .with_message(format!("kdl export expects {expected}"))
                         .with_labels(vec![primary_term(&pos_table, &value, files)])
                         .with_notes(notes),
                 ]

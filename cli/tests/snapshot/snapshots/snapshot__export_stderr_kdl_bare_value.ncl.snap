@@ -1,0 +1,12 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: err
+---
+error: kdl export expects a value
+  ┌─ [INPUTS_PATH]/export/kdl_bare_value.ncl:6:32
+  │
+6 │ [{ name = "node", arguments = [1] }]
+  │                                ^
+  │
+  = When exporting field `[0].arguments[0]`
+  = Apply the `std.kdl.Document` contract to check the structure of the document and to convert bare values to records.

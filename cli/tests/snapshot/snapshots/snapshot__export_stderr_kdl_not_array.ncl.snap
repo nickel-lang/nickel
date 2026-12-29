@@ -1,0 +1,11 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: err
+---
+error: kdl export expects an array of nodes
+  ┌─ [INPUTS_PATH]/export/kdl_not_array.ncl:4:1
+  │
+4 │ { name = "node" }
+  │ ^^^^^^^^^^^^^^^^^
+  │
+  = Apply the `std.kdl.Document` contract to check the structure of the document and to convert bare values to records.

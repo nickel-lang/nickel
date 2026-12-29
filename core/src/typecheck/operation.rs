@@ -408,12 +408,12 @@ impl PrimOpType for PrimOp {
                 ],
                 mk_uniftype::str(),
             ),
-            // forall a. [| 'Json, 'Toml, 'Yaml, 'YamlDocuments |] -> a -> String
+            // forall a. [| 'Json, 'Toml, 'Yaml, 'YamlDocuments, 'Kdl |] -> a -> String
             PrimOp::Serialize => {
                 let ty_input = state.table.fresh_type_uvar(var_level);
                 (
                     vec![
-                        mk_uty_enum!("Json", "Toml", "Yaml", "YamlDocuments"),
+                        mk_uty_enum!("Json", "Toml", "Yaml", "YamlDocuments", "Kdl"),
                         ty_input,
                     ],
                     mk_uniftype::str(),
