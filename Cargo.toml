@@ -94,8 +94,6 @@ indoc = "2"
 insta = "1"
 js-sys = "0.3.77"
 json_scanner = "0.1"
-lalrpop = "0.23"
-lalrpop-util = "0.23"
 lazy_static = "1"
 libc = "0.2"
 libtest-mimic = "0.8"
@@ -131,6 +129,7 @@ sha2 = "0.11"
 similar = "3"
 simple-counter = "0.1"
 smallvec = "1"
+stacker = { version = "0.1.24", default-features = false }
 strip-ansi-escapes = "0.2"
 termimad = "0.34"
 test-generator = "0.3"
@@ -158,15 +157,9 @@ arbtest = "0.3"
 rpds = "1"
 imbl-sized-chunks = "0.2"
 
-[profile.dev.package.lalrpop]
-opt-level = 3
-
 # Keep debug info, but outside of binaries, for faster incremental builds.
 [profile.dev]
 split-debuginfo = "unpacked"
-
-[profile.release.package.lalrpop]
-opt-level = 3
 
 [profile.release]
 lto = "fat"

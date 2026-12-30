@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedToken(13..14, ["expression"])
+  |
+1 | { a = 1, b = , c = 3 }
+  |              ^

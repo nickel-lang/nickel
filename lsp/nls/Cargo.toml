@@ -20,9 +20,6 @@ bench = false
 name = "main"
 harness = false
 
-[build-dependencies]
-lalrpop.workspace = true
-
 [dependencies]
 anyhow.workspace = true
 assert_matches.workspace = true
@@ -35,7 +32,6 @@ csv.workspace = true
 env_logger.workspace = true
 git-version.workspace = true
 glob.workspace = true
-lalrpop-util.workspace = true
 lazy_static.workspace = true
 log.workspace = true
 lsp-server.workspace = true

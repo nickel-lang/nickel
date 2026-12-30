@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedToken(7..8, ["expression"])
+  |
+1 | [1, 2 +, 3]
+  |        ^

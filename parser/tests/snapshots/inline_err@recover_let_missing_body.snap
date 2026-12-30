@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedEOF(FileId(0), ["expression"])
+  |
+2 | 
+  | ^

@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedToken(10..11, ["expression"])
+  |
+1 | "a %{ 1 + } b"
+  |           ^

@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+UnexpectedToken(22..23, ["expression"])
+  |
+1 | match { 'A => 1, 'B =>, 'C => 3 }
+  |                       ^

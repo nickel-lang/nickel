@@ -11,8 +11,9 @@ use super::error::ParseError;
 use crate::{
     app,
     ast::{
-        pattern::bindings::Bindings as _,
+        pattern::{PatternData, bindings::Bindings as _},
         record::{FieldDef, FieldMetadata, Include},
+        typ::{EnumRow, EnumRows, Type, TypeUnr},
         *,
     },
     combine::CombineAlloc,
@@ -21,66 +22,8 @@ use crate::{
     identifier::LocIdent,
     position::{RawSpan, TermPos},
     primop_app,
+    typ::{EnumRowsF, TypeF, VarKind},
 };
-
-/// Distinguish between the standard string opening delimiter `"`, the multi-line string
-/// opening delimiter `m%"`, and the symbolic string opening delimiter `s%"`.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
-pub enum StringStartDelimiter<'input> {
-    Standard,
-    Multiline,
-    Symbolic(&'input str),
-}
-
-impl StringStartDelimiter<'_> {
-    pub fn is_closed_by(&self, close: &StringEndDelimiter) -> bool {
-        matches!(
-            (self, close),
-            (StringStartDelimiter::Standard, StringEndDelimiter::Standard)
-                | (StringStartDelimiter::Multiline, StringEndDelimiter::Special)
-                | (
-                    StringStartDelimiter::Symbolic(_),
-                    StringEndDelimiter::Special
-                )
-        )
-    }
-
-    pub fn needs_strip_indent(&self) -> bool {
-        match self {
-            StringStartDelimiter::Standard => false,
-            StringStartDelimiter::Multiline | StringStartDelimiter::Symbolic(_) => true,
-        }
-    }
-}
-
-/// Distinguish between the standard string closing delimiter `"` and the "special" string
-/// closing delimiter `"%`.
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
-pub enum StringEndDelimiter {
-    Standard,
-    Special,
-}
-
-/// A string chunk literal atom, being either a string or a single char.
-///
-/// Because of the way the lexer handles escaping and interpolation, a contiguous static string
-/// `"Some \\ \%{escaped} string"` will be lexed as a sequence of such atoms.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ChunkLiteralPart {
-    Str(String),
-    Char(char),
-}
-
-/// The last field of a record, that can either be a normal field declaration or an ellipsis.
-#[allow(
-    clippy::large_enum_variant,
-    reason = "the large variant is the common one"
-)]
-#[derive(Clone, Debug)]
-pub enum LastField<'ast> {
-    FieldDecl(FieldDecl<'ast>),
-    Ellipsis,
-}
 
 /// A record field declaration, that can be either a standard field definition or an `include`
 /// expression.
@@ -89,25 +32,6 @@ pub enum FieldDecl<'ast> {
     Def(FieldDef<'ast>),
     Include(Include<'ast>),
     IncludeList(Vec<Include<'ast>>),
-}
-
-/// The last match in a data structure pattern. This can either be a normal match, or an ellipsis
-/// which can capture the rest of the data structure. The type parameter `P` is the type of the
-/// pattern of the data structure (ellipsis are supported for both array and record patterns).
-///
-/// # Example
-///
-/// - In `{foo={}, bar}`, the last match is an normal match.
-/// - In `{foo={}, bar, ..}`, the last match is a non-capturing ellipsis.
-/// - In `{foo={}, bar, ..rest}`, the last match is a capturing ellipsis.
-#[derive(Debug, PartialEq, Clone)]
-pub enum LastPattern<P> {
-    /// The last field is a normal match. In this case the pattern is "closed" so every record
-    /// fields should be matched.
-    Normal(P),
-    /// The pattern is "open" `, ..}`. Optionally you can bind a record containing the remaining
-    /// fields to an `Identifier` using the syntax `, ..y}`.
-    Ellipsis(Option<LocIdent>),
 }
 
 /// Trait for operators that can be eta-expanded to a function.
@@ -336,6 +260,21 @@ pub fn mk_access<'ast>(alloc: &'ast AstAlloc, access: Ast<'ast>, root: Ast<'ast>
     }
 }
 
+/// The stack space that must be left for [ensure_stack] to stay on the current stack. It must cover
+/// what is used between two nested calls. In debug builds, that's up to 40 KB for a level of nesting,
+/// and 160 KB to parse the first number literal.
+const STACK_RED_ZONE: usize = 256 * 1024;
+
+/// The size of the stacks allocated by [ensure_stack].
+const STACK_SIZE: usize = 1024 * 1024;
+
+/// Run `f`, on a newly allocated stack if the current one is almost full. Recursive functions whose
+/// depth depends on the input use this to avoid stack overflows. On platforms that `stacker` doesn't
+/// support, this just runs `f`.
+pub(crate) fn ensure_stack<T>(f: impl FnOnce() -> T) -> T {
+    stacker::maybe_grow(STACK_RED_ZONE, STACK_SIZE, f)
+}
+
 /// Make a span from parser byte offsets.
 pub fn mk_span(src_id: FileId, l: usize, r: usize) -> RawSpan {
     RawSpan {
@@ -380,20 +319,170 @@ pub fn mk_let<'ast>(
     Ok(alloc.let_block(bindings, body, rec))
 }
 
-pub fn mk_import_based_on_filename(
-    alloc: &AstAlloc,
-    path: String,
-    _span: RawSpan,
-) -> Result<Node<'_>, ParseError> {
+/// Build a top-level let-binding from the bindings of a `let`: an identifier, and its value with
+/// the annotation of the binding. The documentation of the binding is ignored. Return `None` unless
+/// there is a single binding, of a single identifier, which isn't recursive.
+pub(crate) fn mk_toplevel_let<'ast>(
+    alloc: &'ast AstAlloc,
+    rec: bool,
+    bindings: &[LetBinding<'ast>],
+) -> Option<(LocIdent, Ast<'ast>)> {
+    match bindings {
+        [binding] if !rec && binding.pattern.alias.is_none() => match binding.pattern.data {
+            PatternData::Any(id) => {
+                let annotation = binding.metadata.annotation.clone();
+                Some((id, annotation.attach_to_ast(alloc, binding.value.clone())))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Build the record that a symbolic string stands for, with its prefix and an array of its chunks.
+pub(crate) fn mk_symbolic_string<'ast>(
+    alloc: &'ast AstAlloc,
+    prefix: &str,
+    chunks: Vec<StringChunk<Ast<'ast>>>,
+) -> Node<'ast> {
+    let terms = chunks.into_iter().map(|chunk| match chunk {
+        StringChunk::Literal(_) => alloc.string_chunks(iter::once(chunk)).into(),
+        StringChunk::Expr(e, _) => e,
+    });
+
+    builder::Record::new()
+        .field("tag")
+        .value(alloc, builder::enum_tag("SymbolicString"))
+        .field("prefix")
+        .value(alloc, builder::enum_tag(prefix))
+        .field("fragments")
+        .value(alloc, alloc.array(terms))
+        .build(alloc)
+        .node
+}
+
+/// Split field declarations into field definitions and includes. Also returns an
+/// error for each duplicate include, which is dropped, and if fields are both defined and included.
+pub(crate) fn split_field_decls<'ast>(
+    decls: Vec<FieldDecl<'ast>>,
+) -> (Vec<FieldDef<'ast>>, Vec<Include<'ast>>, Vec<ParseError>) {
+    let mut errors = Vec::new();
+
+    // We expect `includes` to be much less common than field definitions, and `includes` to
+    // be at most a few fields.
+    let mut fields = Vec::with_capacity(decls.len());
+    let mut includes: Vec<Include<'ast>> = Vec::new();
+
+    // For now, we don't accept piecewise definitions involving both an include and a field
+    // definition. We maintain a set of definitions and includes that we've seen and check at
+    // the end that the intersection is empty.
+    //
+    // Note that `LocIdent`'s hash function doesn't take the location into account, only the
+    // identifier, which is what we want.
+    let mut defs_seen: HashSet<LocIdent> = HashSet::new();
+    let mut includes_seen: HashSet<LocIdent> = HashSet::new();
+
+    let multiple_decls =
+        |include_ident: &LocIdent, other_ident: &LocIdent| ParseError::MultipleFieldDecls {
+            ident: include_ident.ident(),
+            // unwrap(): positions are defined for freshly parsed identifiers.
+            include_span: include_ident.pos.unwrap(),
+            other_span: other_ident.pos.unwrap(),
+        };
+
+    let mut add_include = |include: Include<'ast>| {
+        if let Some(previous) = includes_seen.get(&include.ident) {
+            errors.push(multiple_decls(previous, &include.ident));
+        } else {
+            includes_seen.insert(include.ident);
+            includes.push(include);
+        }
+    };
+
+    for decl in decls {
+        match decl {
+            FieldDecl::Def(field_def) => {
+                defs_seen.extend(field_def.root_as_ident());
+                fields.push(field_def);
+            }
+            FieldDecl::Include(include) => add_include(include),
+            FieldDecl::IncludeList(list) => list.into_iter().for_each(&mut add_include),
+        }
+    }
+
+    let conflict = includes
+        .iter()
+        .find_map(|include| Some((&include.ident, defs_seen.get(&include.ident)?)));
+
+    if let Some((include, def)) = conflict {
+        errors.push(multiple_decls(include, def));
+    }
+
+    (fields, includes, errors)
+}
+
+/// Build the type `forall <vars>. <body>`, as nested `forall`s binding one variable each.
+pub(crate) fn mk_forall<'ast>(
+    alloc: &'ast AstAlloc,
+    vars: Vec<LocIdent>,
+    body: Type<'ast>,
+) -> TypeUnr<'ast> {
+    vars.into_iter()
+        .rev()
+        .fold(body, |acc, var| {
+            let pos = acc.pos;
+
+            Type {
+                typ: TypeF::Forall {
+                    var,
+                    // The variable kind will be determined during the `fix_type_vars` phase.
+                    // For now, we put an arbitrary one (which is also the default one for
+                    // unused type variables)
+                    var_kind: VarKind::Type,
+                    body: alloc.alloc(acc),
+                },
+                pos,
+            }
+        })
+        .typ
+}
+
+/// Build the type `[| <rows> ; <tail> |]`, as nested row extensions.
+pub(crate) fn mk_enum_type<'ast>(
+    alloc: &'ast AstAlloc,
+    rows: Vec<EnumRow<'ast>>,
+    tail: Option<LocIdent>,
+) -> TypeUnr<'ast> {
+    let tail = match tail {
+        Some(id) => EnumRowsF::TailVar(id),
+        None => EnumRowsF::Empty,
+    };
+
+    let rows = rows
+        .into_iter()
+        .rev()
+        .fold(tail, |erows, row| EnumRowsF::Extend {
+            row,
+            tail: alloc.enum_rows(erows),
+        });
+
+    TypeF::Enum(EnumRows(rows))
+}
+
+/// Build the import of the file `path`, whose format is given by its extension. Unknown extensions
+/// stand for Nickel.
+pub fn mk_import_based_on_filename(alloc: &AstAlloc, path: String) -> Node<'_> {
     let path = OsString::from(path);
     let format: Option<InputFormat> = InputFormat::from_path(&path);
 
     // Fall back to InputFormat::Nickel in case of unknown filename extension for backwards compatibility.
     let format = format.unwrap_or_default();
 
-    Ok(alloc.import_path(path, format))
+    alloc.import_path(path, format)
 }
 
+/// Build the import of the file `path` with an explicit format. Fails if `format`, which spans
+/// `span`, isn't a known format.
 pub fn mk_import_explicit(
     alloc: &AstAlloc,
     path: String,

@@ -1,0 +1,7 @@
+---
+source: parser/tests/fixtures.rs
+---
+InvalidEscapeSequence(8..9)
+  |
+1 | { a = "\q", b = 1 }
+  |         ^

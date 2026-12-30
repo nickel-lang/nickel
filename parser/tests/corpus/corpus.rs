@@ -6,6 +6,7 @@
 //!   tests, LSP fixtures, ...), parsed as a term unless its first line selects another entry
 //!   point (see [Entry::from_header]). LSP fixtures bundling several files and LSP requests
 //!   (`### /path` headers) are split into their constituent files.
+//! - The tests written as comments in the parser's source code (see [inline]).
 //! - The Nickel code blocks of the user manual (`doc/manual/*.md`), following the conventions of
 //!   `core/tests/manual`: REPL inputs are parsed with the `ExtendedTerm` entry point.
 //! - Inputs for the secondary entry points (`FixedType`, `StaticFieldPath`, `CliFieldAssignment`),
@@ -17,7 +18,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::common::parsers::Entry;
+use crate::common::{inline, parsers::Entry};
 
 use nickel_lang_parser::{
     ast::{Ast, Node, record::FieldPathElem, typ::Type},
@@ -74,6 +75,11 @@ pub fn collect() -> Vec<Case> {
     }
 
     cases.extend(snippets(&root));
+    cases.extend(inline::collect().into_iter().map(|test| Case {
+        name: format!("inline/{}", test.name),
+        entry: Entry::Term,
+        source: test.source,
+    }));
 
     let mut manual_pages: Vec<_> = fs::read_dir(root.join("doc/manual"))
         .expect("doc/manual exists")
