@@ -77,6 +77,65 @@ fn automatic_color_on_non_tty() {
 }
 
 #[test]
+fn eval_no_merge_evaluates_each_file_independently() {
+    let nickel_bin = env!("CARGO_BIN_EXE_nickel");
+    let dir = tempdir().expect("should be able to make a temporary directory");
+
+    let first = dir.path().join("first.ncl");
+    let second = dir.path().join("second.ncl");
+    std::fs::write(&first, "1 + 1").expect("should be able to write input file");
+    std::fs::write(&second, "2 + 2").expect("should be able to write input file");
+
+    let output = Command::new(nickel_bin)
+        .arg("eval")
+        .arg("--no-merge")
+        .arg(&first)
+        .arg(&second)
+        .output()
+        .expect("Nickel should be runnable");
+
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).expect("stdout should be utf8"),
+        "2\n4\n"
+    );
+    assert_eq!(
+        String::from_utf8(output.stderr).expect("stderr should be utf8"),
+        ""
+    );
+}
+
+#[test]
+fn eval_no_merge_continues_on_error() {
+    let nickel_bin = env!("CARGO_BIN_EXE_nickel");
+    let dir = tempdir().expect("should be able to make a temporary directory");
+
+    let good = dir.path().join("good.ncl");
+    let bad = dir.path().join("bad.ncl");
+    std::fs::write(&good, "true").expect("should be able to write input file");
+    std::fs::write(&bad, "1 + \"x\"").expect("should be able to write input file");
+
+    let output = Command::new(nickel_bin)
+        .arg("eval")
+        .arg("--no-merge")
+        .arg(&good)
+        .arg(&bad)
+        .output()
+        .expect("Nickel should be runnable");
+
+    assert!(!output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).expect("stdout should be utf8"),
+        "true\n"
+    );
+    assert!(
+        String::from_utf8(output.stderr)
+            .expect("stderr should be utf8")
+            .contains("dynamic type error")
+    );
+}
+
+#[test]
 // This test didn't fit the snapshot test specification very well. While it can be encoded as
 // snapshot test, it didn't work on the CI (where the working directory doesn't seem to be properly
 // set for some reason), so we are using a manual test for now.

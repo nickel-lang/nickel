@@ -181,6 +181,30 @@ impl<C: clap::Args + Customize, F: clap::Args + InputFormatOptions> Prepare for 
     }
 }
 
+impl<C: clap::Args + Clone, F: clap::Args + Clone> InputOptions<C, F> {
+    /// Split these input options into one independent set of options per input file.
+    /// All options (other than files) are shared across the resulting [`Self`]s.
+    pub fn split_per_file(&self) -> Vec<Self> {
+        self.files
+            .iter()
+            .cloned()
+            .map(|file| Self {
+                files: vec![file],
+                apply_contract: self.apply_contract.clone(),
+                #[cfg(debug_assertions)]
+                nostdlib: self.nostdlib,
+                format_options: self.format_options.clone(),
+                import_path: self.import_path.clone(),
+                customize_mode: self.customize_mode.clone(),
+                manifest_path: self.manifest_path.clone(),
+                package_cache_dir: self.package_cache_dir.clone(),
+                #[cfg(feature = "incremental-experimental")]
+                incremental: self.incremental,
+            })
+            .collect()
+    }
+}
+
 /// Trait to set the format when input to the cli is passed
 /// in from stdin. This is to allow the --stdin-format flag to
 /// override the default Nickel format for certain subcommands while
@@ -202,7 +226,7 @@ impl InputFormatOptions for NickelOnly {
 
 /// Adds the --stdin-format flag to the subcommand to allow the format
 /// of stdin to be specified.
-#[derive(clap::Args, Debug)]
+#[derive(clap::Args, Debug, Clone)]
 pub struct StdinFormat {
     /// Specify the format of the input from stdin
     #[arg(long, value_enum, default_value_t, conflicts_with = "files")]

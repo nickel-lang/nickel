@@ -1,0 +1,11 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: err
+---
+error: dynamic type error
+  ┌─ [IMPORTS_PATH]/no_merge_bad.ncl:1:5
+  │
+1 │ 1 + "x"
+  │     ^^^ this expression has type String, but Number was expected
+  │
+  = (+) expects its 2nd argument to be a Number

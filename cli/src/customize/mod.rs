@@ -36,7 +36,7 @@ const EXPERIMENTAL_MSG: &str =
 
 /// For commands where full customization is allowed, combining extracting a target field and
 /// overriding arbitrary values of the configuration.
-#[derive(clap::Parser, Debug)]
+#[derive(clap::Parser, Debug, Clone)]
 pub struct CustomizeMode {
     #[command(flatten)]
     extract_field: ExtractFieldOnly,
@@ -373,7 +373,7 @@ impl Customize for CustomizeMode {
 
 /// For commands when no overriding is allowed, but a target field can still be specified, such as
 /// `nickel query` or `nickel doc`.
-#[derive(clap::Parser, Debug)]
+#[derive(clap::Parser, Debug, Clone)]
 pub struct ExtractFieldOnly {
     /// Only query or act on a specific field of the configuration. For example,
     /// `nickel export config.ncl --field machines.servers.remote_builder` will only evaluate and
