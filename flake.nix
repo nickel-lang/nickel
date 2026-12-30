@@ -386,6 +386,9 @@
               '';
             };
 
+            # Read Cargo.lock from the real source: reading it from the dummy one
+            # would force a build at evaluation time.
+            cargoVendorDir = craneLib.vendorCargoDeps { src = ./.; };
             cargoArtifacts = cargoArtifactsDeps;
             cargoExtraArgs = "--package nickel-lang-core";
             # the point of this is to cache lalrpop compilation
@@ -469,6 +472,9 @@
 
           nickel-check-fmt = craneLib.buildPackage {
             pname = "nickel-check-fmt";
+            inherit version;
+            # See cargoArtifacts
+            cargoVendorDir = craneLib.vendorCargoDeps { src = ./.; };
             cargoArtifacts = null;
             cargoExtraArgs = "--package nickel-check-fmt";
             # We can't just declare ./fmt to be the source: we depend on the workspace for
