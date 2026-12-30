@@ -1,0 +1,9 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/pattern_duplicate_field.ncl
+---
+DuplicateIdentInRecordPattern { ident: LocIdent { ident: `a`, pos: Original(13..14) }, prev_ident: LocIdent { ident: `a`, pos: Original(10..11) } }
+  |
+1 | match { { a, a } => a }
+  |              ^

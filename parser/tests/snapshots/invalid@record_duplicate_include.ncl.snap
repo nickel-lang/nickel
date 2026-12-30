@@ -1,0 +1,9 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/record_duplicate_include.ncl
+---
+MultipleFieldDecls { ident: `a`, include_span: 10..11, other_span: 21..22 }
+  |
+1 | { include a, include a }
+  |           ^

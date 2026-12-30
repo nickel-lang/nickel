@@ -1,0 +1,9 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/paren_unclosed.ncl
+---
+UnexpectedEOF(FileId(0), ["\")\""])
+  |
+2 | 
+  | ^

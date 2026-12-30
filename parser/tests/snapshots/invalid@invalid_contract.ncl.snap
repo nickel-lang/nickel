@@ -1,0 +1,9 @@
+---
+source: parser/tests/fixtures.rs
+description: Term
+input_file: parser/resources/invalid/invalid_contract.ncl
+---
+InvalidContract(4..5)
+  |
+1 | 1 | 2
+  |     ^

@@ -120,6 +120,9 @@
             files = "\\.ncl$";
             excludes = [
               "/tests/(.+)\\.ncl$"
+              # The parser's fixtures: some are invalid on purpose, and the others are laid out to
+              # exercise the parser.
+              "^parser/resources/"
             ];
           };
         };
