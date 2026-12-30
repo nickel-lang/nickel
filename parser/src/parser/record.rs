@@ -8,6 +8,7 @@ use super::{
 
 use crate::{
     ast::{
+        Ast, Node,
         record::{FieldDef, FieldMetadata, FieldPathElem, Include},
         typ::RecordRows,
     },
@@ -180,11 +181,23 @@ impl<'ast> Parser<'_, 'ast, '_> {
     }
 
     /// `field_path = field_path_elem ("." field_path_elem)*`
+    ///
+    /// A missing element after a `.` is reported, and becomes an error node.
     fn field_path(&mut self) -> ParseResult<Vec<FieldPathElem<'ast>>> {
         let mut path = vec![self.field_path_elem()?];
 
-        while self.eat(T![.]) {
-            path.push(self.field_path_elem()?);
+        while self.at(T![.]) {
+            let dot_start = self.start();
+            self.bump(T![.]);
+
+            if self.at(STRING_START) || self.at(EXTENDED_IDENT) {
+                path.push(self.field_path_elem()?);
+            } else {
+                // test_err recover_missing_field_path_elem
+                // { a.b. = 1, c = 2 }
+                path.push(FieldPathElem::Expr(self.report_missing_field(dot_start)));
+                break;
+            }
         }
 
         Ok(path)
@@ -210,6 +223,10 @@ impl<'ast> Parser<'_, 'ast, '_> {
         path.into_iter()
             .map(|elem| match elem {
                 FieldPathElem::Ident(ident) => Ok(ident),
+                FieldPathElem::Expr(Ast {
+                    node: Node::ParseError(error),
+                    ..
+                }) => Err((*error).clone()),
                 // `FieldPathElem::expr` already turns static strings into identifiers: this is
                 // actual interpolation.
                 FieldPathElem::Expr(expr) => Err(ParseError::InterpolationInStaticPath {
