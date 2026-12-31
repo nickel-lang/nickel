@@ -438,11 +438,9 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
             UnaryOp::RecordAccess(id) => {
                 match value.as_record() {
                     Some(Container::Alloc(record)) => {
-                        // We have to apply potentially pending contracts. Right now, this
-                        // means that repeated field access will re-apply the contract again
-                        // and again, which is not optimal. The same thing happens with array
-                        // contracts. There are several way to improve this, but this is left
-                        // as future work.
+                        // We have to apply potentially pending contracts. Fields of evaluated
+                        // recursive records share the result between accesses, but array
+                        // contracts are re-applied at each access.
                         match record
                             .get_value_with_ctrs(&id)
                             .map_err(|err| err.into_eval_err(pos, pos_op))?
@@ -1197,6 +1195,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                                 value,
                                 pending_contracts: Vec::new(),
                                 metadata,
+                                value_with_contracts: None,
                             }
                             .closurize(&mut self.context.cache, env.clone());
 
@@ -2221,11 +2220,9 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                     }));
                 };
 
-                // We have to apply potential pending contracts. Right now, this
-                // means that repeated field access will re-apply the contract again
-                // and again, which is not optimal. The same thing happens with array
-                // contracts. There are several way to improve this, but this is left
-                // as future work.
+                // We have to apply potential pending contracts. Fields of evaluated recursive
+                // records share the result between accesses, but array contracts are re-applied
+                // at each access.
                 match record
                     .get_value_with_ctrs(&ident)
                     .map_err(|missing_field_err| missing_field_err.into_eval_err(pos2, pos_op))?
@@ -2320,6 +2317,7 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                         value,
                         metadata,
                         pending_contracts,
+                        value_with_contracts: None,
                     },
                 ) {
                     Some(t)
@@ -4086,6 +4084,7 @@ where
                 let field = Field {
                     value: Some(value),
                     pending_contracts: Vec::new(),
+                    value_with_contracts: None,
                     ..field
                 }
                 .closurize(cache, env.clone());

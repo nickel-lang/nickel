@@ -179,6 +179,7 @@ impl Closurize for Field {
             metadata: self.metadata,
             value,
             pending_contracts,
+            value_with_contracts: None,
         }
     }
 }

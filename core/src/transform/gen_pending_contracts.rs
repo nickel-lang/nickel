@@ -65,6 +65,7 @@ pub fn with_pending_contracts(
     Ok(Field {
         value,
         pending_contracts,
+        value_with_contracts: None,
         ..field
     })
 }

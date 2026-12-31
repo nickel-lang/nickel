@@ -875,6 +875,7 @@ impl<EC: EvalCache> Program<EC> {
                                         evaled.env.clone(),
                                         closurize,
                                     )?,
+                                    value_with_contracts: None,
                                     ..field
                                 },
                             ))
