@@ -49,7 +49,6 @@ jobs:
         nix_path: nixpkgs=channel:nixos-unstable
         extra_nix_config: |
           experimental-features = nix-command flakes
-          accept-flake-config = true
           keep-outputs = true
           keep-derivations = true
 

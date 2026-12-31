@@ -109,11 +109,10 @@ the `nickel-lang-core` crate documentation).
 
 1. Get a Nickel binary:
    - With [flake-enabled](https://nixos.wiki/wiki/Flakes) Nix, run
-     Nickel directly with `nix run nixpkgs#nickel`. You can use [our binary
-     cache](https://tweag-nickel.cachix.org/) to prevent rebuilding a lot of
-     packages. Pass arguments to Nickel with an extra `--` as in `nix run
-     nixpkgs#nickel -- repl`. Use `github:nickel-lang/nickel` to run the unstable
-     version (`master` in practice).
+     Nickel directly with `nix run nixpkgs#nickel`. Pass arguments to Nickel
+     with an extra `--` as in `nix run nixpkgs#nickel -- repl`. Use
+     `github:nickel-lang/nickel` to run the unstable version (`master` in
+     practice).
    - Again with flake-enabled Nix, you can install Nickel in your profile with
      `nix profile install nixpkgs#nickel`. The `nickel` command is then in your
      `$PATH` and is available anywhere.
@@ -206,9 +205,7 @@ out of the box.
      nix develop # if you use Nix flakes
      ```
 
-     You will be dropped in a shell, ready to build. You can use
-     [our binary cache](https://tweag-nickel.cachix.org/) to prevent rebuilding
-     a lot of packages.
+     You will be dropped in a shell, ready to build.
    - **Without Nix**: otherwise, follow [this guide][rust-guide] to install Rust
      and Cargo first.
 
