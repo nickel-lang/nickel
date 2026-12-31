@@ -3802,6 +3802,7 @@ dependencies = [
  "logos",
  "md-5",
  "metrics",
+ "miette",
  "nickel-lang-parser",
  "nickel-lang-utils",
  "nickel-lang-vector",

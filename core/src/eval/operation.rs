@@ -2708,6 +2708,17 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                             pos_op,
                         ))
                     })?,
+                    // As for YAML, we don't pass the position of `s`.
+                    "Kdl" => {
+                        crate::serialize::kdl::load_kdl_value(&mut self.context.pos_table, s, None)
+                            .map_err(|err| {
+                                Box::new(EvalErrorKind::DeserializationErrorWithInner {
+                                    format: InputFormat::Kdl,
+                                    inner: err,
+                                    pos: pos_op,
+                                })
+                            })?
+                    }
                     _ => return mk_err_fst(),
                 };
 

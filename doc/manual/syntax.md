@@ -1408,13 +1408,13 @@ current directory.
 
 One-argument import, like `import "myfile.ncl"`, uses filename extension to
 determine the file format. Nickel automatically recognizes the extensions
-`ncl`, `json`, `yml`, `yaml`, `toml` and `txt`. When compiled with experimental
+`ncl`, `json`, `yml`, `yaml`, `toml`, `kdl` and `txt`. When compiled with experimental
 Nix support, it also recognizes `nix`. If the file's extension is not
 recognized, it will default to Nickel format.
 
 Two-argument import, like `import "test.html" as 'Text` uses a special enum
 tag to determine the format. Currently the tags are `'Nickel`, `'Json`,
-`'Yaml`, `'Toml`, `'Text` and `'Nix`. Some of the formats may be unavailable
+`'Yaml`, `'Toml`, `'Kdl`, `'Text` and `'Nix`. Some of the formats may be unavailable
 depending on compilation options of the Nickel interpreter.
 
 [nix-string-context]: https://shealevy.com/blog/2018/08/05/understanding-nixs-string-context/

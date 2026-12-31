@@ -20,17 +20,17 @@ use saphyr_parser::{BufferedInput, Parser, ScalarStyle, SpannedEventReceiver, Ta
 use crate::{
     ast::{
         self, Ast, AstAlloc,
-        compat::ToMainline,
         record::{FieldMetadata, FieldPathElem},
     },
     error::ParseError,
-    eval::value::{NickelValue, ValueContent, lens::TermContent},
+    eval::value::NickelValue,
     files::FileId,
     identifier::{Ident, LocIdent},
     position::{PosTable, RawSpan, TermPos},
     term::Number,
-    traverse::Traverse,
 };
+
+use super::ast_to_term;
 
 fn char_to_byte(index: usize, char_index_map: &[usize]) -> ByteIndex {
     ByteIndex::from(char_index_map.get(index).copied().unwrap_or(index) as u32)
@@ -748,38 +748,6 @@ fn load<'ast>(
         // unwrap: the error was Infallible
         Ok(alloc.let_block(bindings, main_term, true).into())
     }
-}
-
-// Convert a pure-data Ast to a pure-data NickelValue.
-//
-// The mainline conversion creates `RecRecords`, but since they came from data we know they're just
-// normal Records. This is important for std.deserialize, since it expects deserialized data to be
-// evaluated.
-fn ast_to_term(pos_table: &mut PosTable, ast: Ast<'_>) -> NickelValue {
-    use crate::ast::compat::closurize;
-
-    let value: NickelValue = ast.to_mainline(pos_table);
-    value
-        .traverse::<_, Infallible>(
-            &mut |value: NickelValue| {
-                let pos_idx = value.pos_idx();
-
-                Ok(match value.content() {
-                    ValueContent::Term(TermContent::RecRecord(lens)) => {
-                        // The compat translation layer takes care of wrapping plain arrays and
-                        // records in `Closurize` operations, but not for `RecRecords`, because they
-                        // are implicitly closurized once evaluated. Since we're creating a new
-                        // plain record, we have to manually wrap it into a `Closurize` operation to
-                        // avoid breaking the closurization invariant.
-                        closurize(NickelValue::record(lens.take().record, pos_idx))
-                    }
-                    lens => lens.restore(),
-                })
-            },
-            crate::traverse::TraverseOrder::BottomUp,
-        )
-        // unwrap: our traversal is infallible
-        .unwrap()
 }
 
 /// Parse a JSON string and convert it to a [`NickelValue`].

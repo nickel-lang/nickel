@@ -5534,15 +5534,25 @@
     = fun format x => %serialize% format (%force% x),
 
   deserialize
-    : [| 'Json, 'Toml, 'Yaml, 'YamlDocuments |] -> String -> Dyn
+    : [| 'Json, 'Toml, 'Yaml, 'YamlDocuments, 'Kdl |] -> String -> Dyn
     | doc m%"
       Deserializes a string into a Nickel value from the given representation.
 
       # Examples
 
-      ```nickel
+      ```nickel multiline
       deserialize 'Json "{ \"hello\": \"Hello\", \"world\": \"World\" }"
       # => { hello = "Hello", world = "World" }
+
+      deserialize 'Kdl "hello world n=1"
+      # => [
+      #   {
+      #     name = "hello",
+      #     arguments = [{ value = "world" }],
+      #     properties = { n = { value = 1 } },
+      #     children = [],
+      #   },
+      # ]
       ```
     "%
     = fun format x => %deserialize% format x,
