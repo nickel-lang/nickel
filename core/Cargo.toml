@@ -58,6 +58,7 @@ serde_json.workspace = true
 serde-saphyr.workspace = true
 toml_edit = { workspace = true, features = ["parse"] }
 toml = { workspace = true }
+kdl.workspace = true
 sha1.workspace = true
 sha2.workspace = true
 md-5.workspace = true

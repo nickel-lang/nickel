@@ -1,0 +1,13 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: out
+---
+package {
+    name my-pkg
+    version "1.2.3"
+    workspace
+    dependencies platform=windows {
+        winapi "1.0.0" path="./crates/my-winapi-fork"
+    }
+}
+(author)contributor "node with spaces" 42 1.5 #null #true #inf #-inf #nan (u8)255

@@ -1,0 +1,12 @@
+---
+source: cli/tests/snapshot/main.rs
+expression: err
+---
+error: kdl export expects a string, a number, a boolean or null
+  ┌─ [INPUTS_PATH]/export/kdl_invalid_value.ncl:7:62
+  │
+7 │     children = [{ name = "child", properties = { key.value = [1, 2] } }],
+  │                                                              ^^^^^^
+  │
+  = When exporting field `[0].children[0].properties.key.value`
+  = Apply the `std.kdl.Document` contract to check the structure of the document and to convert bare values to records.

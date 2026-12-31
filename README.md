@@ -152,7 +152,7 @@ the `nickel-lang-core` crate documentation).
     ```
 
     Use `:help` for a list of available commands.
-4. Export your configuration to JSON, YAML or TOML:
+4. Export your configuration to JSON, YAML, TOML or KDL:
 
   ```console
   $ nickel export --format json <<< '{content = "hello, world"}'
