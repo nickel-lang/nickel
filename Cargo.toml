@@ -73,7 +73,8 @@ clap_complete = "4"
 codespan = { version = "0.13", features = ["serialization"] }
 codespan-reporting = { version = "0.13", features = ["serialization"] }
 colorchoice = "1"
-comrak = "0.52"
+# The default features are for syntax highlighting, which builds a C library, and for a CLI.
+comrak = { version = "0.52", default-features = false }
 criterion = "0.5"
 crossbeam = "0.8"
 csv = "1"
