@@ -31,7 +31,7 @@ nickel-lang-core = { workspace = true, features = [ "markdown", "clap" ], defaul
 nickel-lang-package = { workspace = true, optional = true }
 gix = { workspace = true, optional = true, features = ["blocking-http-transport-reqwest-rust-tls"]}
 
-clap = { workspace = true, features = ["derive", "string"] }
+clap = { workspace = true, features = ["derive", "string", "wrap_help"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 directories.workspace = true
