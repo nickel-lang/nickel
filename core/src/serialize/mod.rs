@@ -1,11 +1,19 @@
 //! Serialization of an evaluated program to various data format.
 use crate::{
-    ast::compat,
+    ast::{
+        Ast,
+        compat::{self, ToMainline},
+    },
     error::{ExportErrorKind, PointedExportErrorData},
-    eval::value::{ArrayData, Container, EnumVariantData, NickelValue, ValueContentRef},
+    eval::value::{
+        ArrayData, Container, EnumVariantData, NickelValue, ValueContent, ValueContentRef,
+        lens::TermContent,
+    },
     identifier::{Ident, LocIdent},
     metrics,
+    position::PosTable,
     term::{IndexMap, Number, TypeAnnotation, record::RecordData},
+    traverse::{Traverse, TraverseOrder},
 };
 
 use serde::{
@@ -15,7 +23,7 @@ use serde::{
 
 use once_cell::sync::Lazy;
 
-use std::{fmt, io};
+use std::{convert::Infallible, fmt, io};
 
 pub mod kdl;
 pub mod yaml;
@@ -118,6 +126,36 @@ impl fmt::Display for ParseFormatError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "unsupported export format {}", self.0)
     }
+}
+
+// Convert a pure-data Ast to a pure-data NickelValue.
+//
+// The mainline conversion creates `RecRecords`, but since they came from data we know they're just
+// normal Records. This is important for std.deserialize, since it expects deserialized data to be
+// evaluated.
+fn ast_to_term(pos_table: &mut PosTable, ast: Ast<'_>) -> NickelValue {
+    let value: NickelValue = ast.to_mainline(pos_table);
+    value
+        .traverse::<_, Infallible>(
+            &mut |value: NickelValue| {
+                let pos_idx = value.pos_idx();
+
+                Ok(match value.content() {
+                    ValueContent::Term(TermContent::RecRecord(lens)) => {
+                        // The compat translation layer takes care of wrapping plain arrays and
+                        // records in `Closurize` operations, but not for `RecRecords`, because they
+                        // are implicitly closurized once evaluated. Since we're creating a new
+                        // plain record, we have to manually wrap it into a `Closurize` operation to
+                        // avoid breaking the closurization invariant.
+                        compat::closurize(NickelValue::record(lens.take().record, pos_idx))
+                    }
+                    lens => lens.restore(),
+                })
+            },
+            TraverseOrder::BottomUp,
+        )
+        // unwrap: our traversal is infallible
+        .unwrap()
 }
 
 // Float deserialization, and in particular the handling of floats that are not representable as
