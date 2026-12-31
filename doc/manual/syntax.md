@@ -1417,4 +1417,8 @@ tag to determine the format. Currently the tags are `'Nickel`, `'Json`,
 `'Yaml`, `'Toml`, `'Text` and `'Nix`. Some of the formats may be unavailable
 depending on compilation options of the Nickel interpreter.
 
+An import whose string literal starts with `@`, like `import "@foo"`, imports a
+package by the alias declared in the package manifest, rather than a file. See
+[package management](./package-management.md) for details.
+
 [nix-string-context]: https://shealevy.com/blog/2018/08/05/understanding-nixs-string-context/

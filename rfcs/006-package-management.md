@@ -120,6 +120,13 @@ without quote -- in which case it imports a package.
 The `import foo` expression evaluates to the contents of `main.ncl` in `foo`'s
 root directory.
 
+> **Amendment**: following
+> [#2745](https://github.com/nickel-lang/nickel/issues/2745), package
+> imports use a string literal prefixed with `@` instead of a bare
+> identifier: `import "@foo"`. Package aliases thus no longer live in
+> a separate namespace of identifiers, and the syntax leaves room for
+> importing other files of a package in the future.
+
 ### Alternative: specify the entrypoint in the manifest
 
 Since the package manifest is a nickel file, it could contain an arbitrary nickel

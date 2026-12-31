@@ -18,6 +18,7 @@ use crate::{
     identifier::{Ident, LocIdent},
     lexer::KEYWORDS,
     typ::{DictTypeFlavour, EnumRowsF, RecordRowF, RecordRowsF, TypeF},
+    utils::PACKAGE_ALIAS_PREFIX,
 };
 
 use pretty::docs;
@@ -1026,9 +1027,14 @@ impl<'a> Pretty<'a, Allocator> for &Node<'_> {
                     },
                 ]
             }
-            Node::Import(Import::Package { id }) => {
-                allocator.text("import ").append(id.to_string())
-            }
+            Node::Import(Import::Package { id }) => docs![
+                allocator,
+                "import",
+                allocator.space(),
+                allocator
+                    .escaped_string(&format!("{PACKAGE_ALIAS_PREFIX}{id}"))
+                    .double_quotes(),
+            ],
             // This type is in term position, so we don't need to add parentheses.
             Node::Type(typ) => typ.pretty(allocator),
             Node::ParseError(_) => allocator.text("%<parse error>"),
@@ -1810,6 +1816,11 @@ mod tests {
                 {}"
             },
         );
+    }
+
+    #[test]
+    fn pretty_package_import() {
+        assert_long_short_term("import \"@foo\"", "import \"@foo\"");
     }
 
     #[test]

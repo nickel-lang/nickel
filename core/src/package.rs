@@ -120,7 +120,7 @@ mod tests {
         };
 
         let mut p: Program<CacheImpl> = ProgramBuilder::new()
-            .add_source_string("import pkg".to_owned(), "<test>")
+            .add_source_string(r#"import "@pkg""#.to_owned(), "<test>")
             .with_package_map(map)
             .build()
             .unwrap();
@@ -144,7 +144,7 @@ mod tests {
         };
 
         let mut p: Program<CacheImpl> = ProgramBuilder::new()
-            .add_source_string("import pkg".to_owned(), "<test>")
+            .add_source_string(r#"import "@pkg""#.to_owned(), "<test>")
             .with_package_map(map)
             .build()
             .unwrap();

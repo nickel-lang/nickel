@@ -48,8 +48,12 @@ Nickel file named `Nickel-pkg.ncl` that conforms to the contract
 This example manifest declares that your local Nickel code depends on the
 `github:nickel-lang/github-workflow` package from Nickel's global package index,
 and that you will be using the shortcut "gh" to refer to that package. Then your
-Nickel code can call `import gh`, and it will evaluate to the contents of the
+Nickel code can call `import "@gh"`, and it will evaluate to the contents of the
 `github:nickel-lang/github-workflow` package.
+
+The `@` prefix marks a package alias as declared in the manifest. To
+import a local file whose name starts with `@`, prefix its path with
+`./`, as in `import "./@file.ncl"`.
 
 When you run `nickel eval` or `nickel export`, Nickel will look for a manifest
 file by starting at the directory containing the file you're evaluating and
