@@ -53,29 +53,40 @@ jobs:
           keep-outputs = true
           keep-derivations = true
 
+    # The store paths of the dependency layers: they change exactly when Nix
+    # would rebuild the layers.
+    - name: Compute the cache key
+      id: cache-key
+      run: |
+        SYSTEM=$(nix eval --impure --raw --expr builtins.currentSystem)
+        KEY=ci-${{ runner.os }}
+        for CHECK in clippy nickelWasm; do
+          LAYER=$(nix eval --raw ".#checks.${SYSTEM}.${CHECK}.cargoArtifacts")
+          KEY=${KEY}-$(basename "${LAYER}" | cut -c1-32)
+        done
+        echo "key=${KEY}" >> "$GITHUB_OUTPUT"
+
+    # Only master saves its store, which all pull requests can restore. If they
+    # saved theirs too, they would evict it: a repository only gets 10GB.
     - name: Nix cache
+      id: cache
       uses: nix-community/cache-nix-action@v7
       with:
-        primary-key: ci-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-        restore-prefixes-first-match: ci-${{ runner.os }}-
-        purge: true
-        # This was the only way I could figure out to stop cache-nix-action from
-        # purging the cache that it just created. The "purge: true" above makes
-        # it purge the old cache just before trying to save a new one. This line
-        # makes it not purge anything after saving.
-        purge-prefixes: non-existent-prefix-
-
+        primary-key: ${{ steps.cache-key.outputs.key }}
+        save: ${{ github.ref == 'refs/heads/master' }}
 
     - name: Run all checks
       run: |
         # This is basically `nix flake check`, except that it creates extra GC
-        # roots. Then we run a GC to get rid of anything that's unlikely to be
-        # useful to cache.
+        # roots.
         SYSTEM=$(nix eval --impure --raw --expr builtins.currentSystem)
         nix eval .#checks.${SYSTEM} --apply builtins.attrNames --json \
           | jq -r '.[]' \
           | xargs -I {} nix build .#checks.${SYSTEM}.{} --out-link .check-{} --print-build-logs
-        nix store gc
+
+    - name: Remove what isn't worth caching
+      if: github.ref == 'refs/heads/master' && steps.cache.outputs.hit-primary-key != 'true'
+      run: nix store gc
 
     # FIXME: this is broken right now: we don't have nickel installed. And I think
     # maybe we'd prefer to use the nickel we just built? Anyway, it was already broken
