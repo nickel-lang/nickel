@@ -15,11 +15,6 @@
     };
   };
 
-  nixConfig = {
-    extra-substituters = [ "https://tweag-nickel.cachix.org" ];
-    extra-trusted-public-keys = [ "tweag-nickel.cachix.org-1:GIthuiK4LRgnW64ALYEoioVUQBWs0jexyoYVeLDBwRA=" ];
-  };
-
   outputs =
     { self
     , nixpkgs
@@ -215,7 +210,7 @@
           # set of cargo args common to all builds
           cargoBuildExtraArgs = "--frozen --offline";
 
-          # Build *just* the cargo dependencies, so we can reuse all of that work (e.g. via cachix) when running in CI
+          # Build *just* the cargo dependencies, so we can reuse all of that work when running in CI
           cargoArtifactsDeps = craneLib.buildDepsOnly {
             inherit pname src;
             # One command per set of features and targets that the checks
@@ -588,7 +583,7 @@
           #   WASM build)
           wasmPackExtraArgs = "--${profile} --mode no-install -- --no-default-features --frozen --offline";
 
-          # Build *just* the cargo dependencies, so we can reuse all of that work (e.g. via cachix) when running in CI
+          # Build *just* the cargo dependencies, so we can reuse all of that work when running in CI
           cargoArtifacts = craneLib.buildDepsOnly {
             inherit pname src cargoExtraArgs;
             doCheck = false;
