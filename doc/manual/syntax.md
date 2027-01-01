@@ -373,7 +373,8 @@ without distinction.
 Enumeration tags are used to express a choice among finitely many alternatives.
 They are formed by writing a single quote `'` followed by any valid identifier
 or by a quoted string. For example, `std.serialize` takes an export format as a
-first argument, which is an enum tag among `'Json`, `'Toml` or `'Yaml`:
+first argument, which is an enum tag such as `'Json`, `'Toml`, `'Yaml` or
+`'YamlDocuments`.
 
 ```nickel #repl
 > std.serialize 'Json {foo = 1}
@@ -381,6 +382,19 @@ first argument, which is an enum tag among `'Json`, `'Toml` or `'Yaml`:
 
 > std.serialize 'Toml {foo = 1}
 "foo = 1\n"
+```
+
+By default, `std.serialize 'Yaml` omits the document start marker (`---`),
+so you can embed the result in another YAML document. To include the marker,
+pass `{ yaml_document_start = true }` as the first argument to
+`std.serialize_with`.
+
+```nickel #repl
+> std.serialize 'Yaml {foo = 1}
+"foo: 1\n"
+
+> std.serialize_with { yaml_document_start = true } 'Yaml {foo = 1}
+"---\nfoo: 1\n"
 ```
 
 An enum tag `'foo` is serialized as the string `"foo"`:
