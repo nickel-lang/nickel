@@ -28,7 +28,20 @@ let assertDeserInv = fun x =>
   && assertAux 'Toml x
 in
 
+let value = { issuer = "x" } in
+let yaml = std.serialize 'Yaml value in
+let with_marker = std.serialize_with { yaml_document_start = true } in
+
 [
+  # Regression test for #2663. Round trips alone can't detect an extra marker.
+  yaml == "issuer: x\n",
+  std.serialize_with {} 'Yaml value == yaml,
+  std.serialize_with { yaml_document_start = false } 'Yaml value == yaml,
+  with_marker 'Yaml value == "---\nissuer: x\n",
+  with_marker 'Json value == "{\n  \"issuer\": \"x\"\n}",
+  with_marker 'Toml value == "issuer = \"x\"\n",
+  with_marker 'YamlDocuments [value, value] == "---\nissuer: x\n...\n---\nissuer: x\n...\n",
+
   assertSerInv { val = 1 + 1 },
   assertSerInv { val = "Some string" },
   assertSerInv { val = ["a", 3, []] },

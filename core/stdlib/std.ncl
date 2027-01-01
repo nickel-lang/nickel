@@ -5403,6 +5403,9 @@
     | doc m%"
       Serializes a value into the desired representation.
 
+      `'Yaml` omits the document start marker (`---`) so the result can be
+      embedded in another YAML document. Use `std.serialize_with` to include it.
+
       The `'YamlDocuments` variant serializes an array into a YAML
       file containing multiple documents.
 
@@ -5412,11 +5415,41 @@
       serialize 'Json { hello = "Hello", world = "World" }
       # => "{\n  \"hello\": \"Hello\",\n  \"world\": \"World\"\n}"
 
+      serialize 'Yaml { hello = "Hello" }
+      # => "hello: Hello\n"
+
       serialize 'YamlDocuments [{ hello = "Hello" }, { world = "World" }]
       # => "---\nhello: Hello\n...\n---\nworld: World\n...\n"
       ```
     "%
     = fun format x => %serialize% format (%force% x),
+
+  serialize_with
+    | { yaml_document_start | Bool | default = false }
+      -> [| 'Json, 'Toml, 'Yaml, 'YamlDocuments |] -> Dyn -> String
+    | doc m%"
+      Like `std.serialize`, with an options record as the first argument.
+
+      Set `yaml_document_start` to `true` to prepend a line containing `---`
+      to `'Yaml` output. It defaults to `false` and has no effect on other
+      formats, including `'YamlDocuments`.
+
+      # Examples
+
+      ```nickel multiline
+      std.serialize_with {} 'Yaml { hello = "Hello" }
+      # => "hello: Hello\n"
+
+      std.serialize_with { yaml_document_start = true } 'Yaml { hello = "Hello" }
+      # => "---\nhello: Hello\n"
+      ```
+    "%
+    = fun options format x =>
+      let output = std.serialize format x in
+      if format == 'Yaml && options.yaml_document_start then
+        "---\n" ++ output
+      else
+        output,
 
   deserialize
     : [| 'Json, 'Toml, 'Yaml, 'YamlDocuments |] -> String -> Dyn
