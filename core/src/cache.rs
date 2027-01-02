@@ -2199,7 +2199,9 @@ pub trait AstImportResolver {
 /// The returned path will be an absolute path.
 pub fn normalize_path(path: impl Into<PathBuf>) -> std::io::Result<PathBuf> {
     let mut path = path.into();
-    if path.is_relative() {
+    // On `wasm32-unknown-unknown`, `Path::is_absolute` is always false.
+    let is_absolute = path.is_absolute() || (cfg!(target_family = "wasm") && path.has_root());
+    if !is_absolute {
         path = std::env::current_dir()?.join(path);
     }
     Ok(normalize_abs_path(&path))
