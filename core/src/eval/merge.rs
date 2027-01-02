@@ -292,9 +292,16 @@ impl<'ctxt, R: ImportResolver, C: Cache> VirtualMachine<'ctxt, R, C> {
                 } = split::split_ref(&r1.fields, &r2.fields);
 
                 match mode {
-                    MergeMode::Contract(_) if !r2.attrs.open && !left.is_empty() => {
-                        let fields: Vec<String> =
-                            left.keys().map(|field| format!("`{field}`")).collect();
+                    // As for other record operations, we ignore optional fields without a
+                    // definition.
+                    MergeMode::Contract(_)
+                        if !r2.attrs.open && !left.values().all(Field::is_empty_optional) =>
+                    {
+                        let fields: Vec<String> = left
+                            .iter()
+                            .filter(|(_, field)| !field.is_empty_optional())
+                            .map(|(id, _)| format!("`{id}`"))
+                            .collect();
                         let plural = if fields.len() == 1 { "" } else { "s" };
                         let fields_list = fields.join(", ");
 
