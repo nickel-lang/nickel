@@ -808,73 +808,22 @@ impl<'ast> Compile for MatchData<'ast> {
     // let value_id = value in <fold_block>
     //
     // The main action is in <fold_block> (see below), which folds over the match branches.
-    fn compile(
-        mut self,
-        pos_table: &mut PosTable,
-        value: NickelValue,
-        pos_idx: PosIdx,
-    ) -> NickelValue {
+    fn compile(self, pos_table: &mut PosTable, value: NickelValue, pos_idx: PosIdx) -> NickelValue {
         increment!("pattern_compile");
 
-        if self.branches.iter().all(|branch| {
-            // While we could get something working even with a guard, it's a bit more work and
-            // there's no current incentive to do so (a guard on a tags-only match is arguably less
-            // common, as such patterns don't bind any variable). For the time being, we just
-            // exclude guards from the tags-only optimization.
+        // While we could get something working even with a guard, it's a bit more work and there's no
+        // current incentive to do so (a guard on a tags-only match is arguably less common, as such
+        // patterns don't bind any variable). For the time being, we just exclude guards from the
+        // tags-only optimization.
+        let tags_only = self.branches.iter().all(|branch| {
             matches!(
                 branch.pattern.data,
                 PatternData::Enum(EnumPattern { pattern: None, .. }) | PatternData::Wildcard
             ) && branch.guard.is_none()
-        }) {
-            let wildcard_pat = self.branches.iter().enumerate().find_map(
-                |(
-                    idx,
-                    MatchBranch {
-                        pattern,
-                        guard,
-                        body,
-                    },
-                )| {
-                    if matches!((&pattern.data, guard), (PatternData::Wildcard, None)) {
-                        Some((idx, body.clone()))
-                    } else {
-                        None
-                    }
-                },
-            );
+        });
 
-            // If we find a wildcard pattern, we record its index in order to discard all the
-            // patterns coming after the wildcard, because they are unreachable.
-            let default = if let Some((idx, body)) = wildcard_pat {
-                self.branches.truncate(idx + 1);
-                Some(body)
-            } else {
-                None
-            };
-
-            let tags_only = self
-                .branches
-                .into_iter()
-                .filter_map(
-                    |MatchBranch {
-                         pattern,
-                         guard: _,
-                         body,
-                     }| {
-                        if let PatternData::Enum(EnumPattern { tag, .. }) = pattern.data {
-                            Some((*tag, body))
-                        } else {
-                            None
-                        }
-                    },
-                )
-                .collect();
-
-            return TagsOnlyMatch {
-                branches: tags_only,
-                default,
-            }
-            .compile(pos_table, value, pos_idx);
+        if tags_only {
+            return compile_tags_only(self.branches, value, pos_idx);
         }
 
         let error_case = NickelValue::term(
@@ -948,38 +897,49 @@ impl<'ast> Compile for MatchData<'ast> {
     }
 }
 
-/// Simple wrapper used to implement specialization of match statements when all of the patterns
-/// are enum tags. Instead of a sequence of conditionals (which has linear time complexity), we use
-/// a special primops based on a hashmap, which has amortized constant time complexity.
-struct TagsOnlyMatch {
-    branches: Vec<(LocIdent, NickelValue)>,
-    default: Option<NickelValue>,
-}
+/// Compile a match expression whose patterns are all enum tags or wildcards, without guards.
+///
+/// Instead of a sequence of conditionals (which has linear time complexity), we use a special primop
+/// based on a hashmap, which has amortized constant time complexity. As in the general case, the
+/// first matching branch wins.
+fn compile_tags_only(
+    branches: Vec<MatchBranch<'_>>,
+    value: NickelValue,
+    pos_idx: PosIdx,
+) -> NickelValue {
+    increment!("pattern_compile(tags_only_match)");
 
-impl Compile for TagsOnlyMatch {
-    fn compile(self, _: &mut PosTable, value: NickelValue, pos_idx: PosIdx) -> NickelValue {
-        increment!("pattern_compile(tags_only_match)");
+    let mut cases = IndexMap::new();
+    let mut default = None;
 
-        // We simply use the corresponding specialized primop in that case.
-        let match_op = mk_app!(
-            make::op1(
-                UnaryOp::TagsOnlyMatch {
-                    has_default: self.default.is_some()
-                },
-                value
-            )
-            .with_pos_idx(pos_idx),
-            NickelValue::record_posless(RecordData::with_field_values(self.branches.into_iter()))
-        );
-
-        let match_op = if let Some(default) = self.default {
-            mk_app!(match_op, default)
+    for MatchBranch { pattern, body, .. } in branches {
+        if let PatternData::Enum(EnumPattern { tag, .. }) = pattern.data {
+            cases.entry(*tag).or_insert(body);
         } else {
-            match_op
-        };
-
-        match_op.with_pos_idx(pos_idx)
+            // The branches after a wildcard are unreachable.
+            default = Some(body);
+            break;
+        }
     }
+
+    let match_op = mk_app!(
+        make::op1(
+            UnaryOp::TagsOnlyMatch {
+                has_default: default.is_some()
+            },
+            value
+        )
+        .with_pos_idx(pos_idx),
+        NickelValue::record_posless(RecordData::with_field_values(cases))
+    );
+
+    let match_op = if let Some(default) = default {
+        mk_app!(match_op, default)
+    } else {
+        match_op
+    };
+
+    match_op.with_pos_idx(pos_idx)
 }
 
 /// Compile a destructuring let-binding into a `Term` (which has no destructuring let)
